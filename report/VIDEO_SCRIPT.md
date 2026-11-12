@@ -1,150 +1,100 @@
-# Video script (target 13 minutes, limit 10–15)
+# Script vidéo · 10 minutes · 1 personne
 
-Format: screen recording with your voice (OBS Studio or the Windows Game Bar, `Win + Alt + R`).
-Each part says **what to show** and **what to say**. The "say" lines are talking points in spoken
-English: read them once, then say them in your own words; the teacher asks questions afterwards, so
-you must be able to explain every sentence.
+Projet individuel (le sujet dit « personnal project », équipe seulement si le prof l'accepte).
+Chaque partie : **À l'écran** = ce qu'on montre, **À dire** = l'idée, à reformuler avec tes mots.
+Règle : chaque choix est suivi de sa raison. Pas d'intro, pas de remplissage.
 
-Numbers marked `[tables.md]` come from `results/tables.md` once all experiments have finished
-(`python -m scripts.make_tables`). Fill them in before recording.
+Les valeurs `[tables.md]` viennent de `results/tables.md` (`python -m scripts.make_tables`) : à remplir avant d'enregistrer.
 
-**Before recording**
-- Open these tabs: the GitHub repo, `README.md`, `results/tables.md`, `results/error_analysis/.../summary.md`,
-  `notebooks/exploration.ipynb`, `notebooks/analysis.ipynb`, VS Code on `models/advanced.py`.
-- Start the demo: `streamlit run app.py`, select **laptops** + **transformer** once so the model is loaded.
-- Close notifications; zoom the browser to 125% so text is readable in the video.
+**Avant d'enregistrer** : `streamlit run app.py` lancé (domaine laptops, système transformer déjà chargé),
+onglets ouverts sur `results/tables.md`, `results/error_analysis/.../summary.md`, `models/advanced.py`,
+`notebooks/analysis.ipynb`. Zoom navigateur 125 %. Enregistrement : OBS ou `Win + Alt + R`.
 
 ---
 
-## 1. The problem · 0:00–1:15
+## 1. Le problème · 0:00 – 0:45
 
-**Show:** the demo's first page, with this review typed but not analysed yet:
-*"The battery life is amazing but the screen is too dim and support never answered."*
+**À l'écran** : la démo, avec l'avis *« The battery life is amazing but the screen is too dim and support never answered. »*
 
-**Say:**
-- "Is this review positive or negative? Both. The customer loves the battery, dislikes the screen and
-  is angry at support. A single sentiment score for the whole review hides exactly what a product team needs."
-- "That's aspect-based sentiment analysis: find the aspects a review talks about, and the opinion on each one."
-- "I worked on the SemEval-2014 Task 4 benchmark, laptop and restaurant reviews, and built a full system:
-  extraction, polarity, an end-to-end model, error analysis and this demo."
+**À dire**
+- « Cet avis est positif sur la batterie, négatif sur l'écran et sur le support. Un score global ne sert à rien. »
+- « Objectif : trouver chaque aspect cité et l'opinion sur chacun. C'est l'ABSA, sur le benchmark SemEval-2014, avis laptops et restaurants. »
 
-## 2. Task and data · 1:15–2:45
+## 2. Données et métrique · 0:45 – 2:00
 
-**Show:** README "Dataset" table, then the polarity-distribution chart in `exploration.ipynb`.
+**À l'écran** : tableau « Dataset » du README.
 
-**Say:**
-- "The task has three sub-problems: aspect term extraction, finding the spans; aspect polarity, classifying
-  each one as positive, negative or neutral; and end-to-end, doing both at once."
-- "About 3,000 training sentences per domain. Two things make it hard: the classes are imbalanced, positive
-  dominates and neutral is rare, so I use macro-F1 as the main metric, not accuracy. And many aspects are
-  multi-word, like 'battery life': 44% in the laptop test set."
-- "Sentences can contain aspects with different opinions: 154 laptop training sentences mix polarities.
-  That's why the model must be told which aspect it is judging."
-- "Preprocessing: I check the character offsets against the text, keep a 10% dev split for model selection,
-  and convert spans to BIO tags aligned with the tokenizer's sub-words."
+**À dire**
+- « Trois sous-tâches : extraire les aspects, classer leur polarité, puis les deux ensemble. »
+- « Environ 3 000 phrases d'entraînement par domaine. Les classes sont déséquilibrées : 53 % des aspects laptops du test sont positifs. Donc je prends le **macro-F1**, qui pèse chaque classe pareil ; l'accuracy récompenserait un modèle qui dit toujours "positif". »
+- « Je découpe 10 % du train en **dev** pour choisir les hyperparamètres et l'epoch. Le **test n'est utilisé qu'une fois**, à la fin, sinon les scores sont optimistes. »
+- « Je vérifie que chaque offset de caractères correspond bien au terme, et je retire la classe `conflict` de la polarité, comme la littérature, pour comparer. »
 
-## 3. Approach · 2:45–5:00
+## 3. Méthode · 2:00 – 4:30
 
-**Show:** README "Model Architecture" table, then `models/advanced.py` scrolled to `JointABSA`.
-If you made a diagram for the report, show it here.
+**À l'écran** : tableau « Model Architecture » du README, puis `models/advanced.py` sur `encode_aspects` et `JointABSA`.
 
-**Say:**
-- "I started simple, as the guidelines ask. Two extraction baselines: a lexicon of training aspect terms,
-  and a logistic-regression tagger on word features. Three polarity baselines: majority class, VADER on the
-  words around the aspect, and TF-IDF with logistic regression."
-- "Then transformers. For extraction, a token classifier with B-I-O labels. For polarity, a sentence-pair
-  model: the sentence goes in the first segment and the aspect in the second, so the same sentence gives
-  different answers for 'battery' and for 'screen'."
-- "My main model is a joint multi-task model: one shared encoder, two heads. The first tags the aspect spans;
-  the second averages the hidden states of the span and predicts its polarity. The loss is a weighted sum of
-  both. One forward pass does the whole task, and the two tasks can help each other."
-- "For implicit aspects, like 'we waited an hour', which criticises the service without naming it, a
-  category model predicts food, service, price, ambience on restaurants."
-- "On CPU I used ELECTRA-small, 14 million parameters; on a Colab GPU, RoBERTa-base."
+**À dire**
+- « **Baselines d'abord**, pour savoir ce qu'un modèle simple fait déjà : lexique des aspects du train, tagger par régression logistique, VADER, et TF-IDF + régression logistique. Si un transformer ne bat pas TF-IDF, il ne sert à rien. »
+- « **Extraction** : étiquetage B-I-O. Le piège, c'est que le tokenizer coupe les mots en sous-tokens. J'utilise les *offsets* du tokenizer pour aligner les étiquettes, puis je recolle les prédictions aux mots entiers. »
+- « **Polarité** : entrée en paire, `[CLS] phrase [SEP] aspect [SEP]`. Raison : une même phrase contient des aspects d'avis opposés, il faut dire au modèle *lequel* juger. »
+- « **Modèle principal, joint** : un seul encodeur, deux têtes. Une tête tague les aspects, l'autre fait la moyenne des états cachés du segment de l'aspect et prédit sa polarité. Perte = λ × étiquetage + (1 − λ) × polarité. Un seul passage pour toute la tâche, et les deux tâches partagent ce qu'elles apprennent. »
+- « **Aspects implicites** : "on a attendu une heure" critique le service sans le nommer. Un modèle de catégories prédit food, service, price, ambience. »
+- « **Entraînement** : AdamW, warmup linéaire, learning rate plus fort pour les têtes neuves que pour l'encodeur pré-entraîné, gradient clipping, et je garde la meilleure epoch sur le dev. Seeds fixées, tout est dans un YAML : n'importe quel run se relance en une commande. »
 
-## 4. Results · 5:00–7:15
+## 4. Résultats · 4:30 – 6:00
 
-**Show:** `results/tables.md`, scrolling table by table.
+**À l'écran** : `results/tables.md`, tableau par tableau.
 
-**Say:**
-- "Polarity on laptops: the best baseline, TF-IDF, reaches 60.4 macro-F1. The transformer reaches 70.9,
-  with a 95% confidence interval from 67.1 to 74.5. The paired bootstrap test gives p `[tables.md]`, so the
-  gain is significant." (Then the same sentence for restaurants: `[tables.md]`.)
-- "Extraction: the feature-based tagger gets 57.8 F1 on laptops; the transformer gets `[tables.md]`.
-  Most of the gain is recall: it finds terms it never saw in training."
-- "End-to-end, where both the span and the polarity must be right: the pipeline baseline gets 40.8 on laptops,
-  the joint model `[tables.md]`."
-- "Over three seeds the main model gives `[tables.md]` plus or minus `[tables.md]`, so differences smaller
-  than that are noise. That's why I report confidence intervals everywhere."
+**À dire**
+- « Polarité laptops : TF-IDF fait 60,4 de macro-F1, le transformer **70,9**, intervalle de confiance à 95 % de 67,1 à 74,5. »
+- « Un écart ne suffit pas. Je fais un **bootstrap apparié** : on rééchantillonne les mêmes exemples pour les deux systèmes, et on compte combien de fois le transformer perd. p = `[tables.md]`, donc l'écart est significatif. »
+- « Extraction laptops : 57,8 de F1 pour la baseline, `[tables.md]` pour le transformer, surtout grâce au rappel sur les termes jamais vus en train. »
+- « Bout en bout, aspect et polarité justes : 40,8 pour le pipeline baseline, `[tables.md]` pour le modèle joint. »
+- « Sur 3 seeds : `[tables.md]` ± `[tables.md]`. Tout écart plus petit que ça, je ne l'interprète pas. »
 
-## 5. Ablations · 7:15–8:45
+## 5. Ablations · 6:00 – 7:00
 
-**Show:** the ablation table in `results/tables.md`.
+**À l'écran** : tableau « Ablations ».
 
-**Say** (one line per row, then the lesson):
-- "Removing the aspect from the input, so the model only sees the sentence: macro-F1 drops by `[tables.md]`.
-  Telling the model which aspect to judge is essential, mostly on mixed sentences."
-- "Marking the aspect inline instead of a second segment: `[tables.md]`. Span pooling instead of CLS: `[tables.md]`."
-- "Freezing the encoder and training only the head: `[tables.md]`. Fine-tuning the encoder is where the gain is."
-- "Training on restaurants and testing on laptops: `[tables.md]`. Domain shift matters, aspect vocabularies differ."
-- "And for the joint model, putting more weight on tagging: `[tables.md]`."
-- Lesson (say it in one sentence, in your words): which design choices matter most.
+**À dire** (une variable changée à la fois, tout le reste identique)
+- « Sans l'aspect en entrée : `[tables.md]` points. Preuve que dire au modèle quel aspect juger est indispensable. »
+- « Encodeur gelé : `[tables.md]`. Le gain vient du fine-tuning, pas juste des représentations pré-entraînées. »
+- « Entraîné sur restaurants, testé sur laptops : `[tables.md]`. Le changement de domaine coûte cher. »
+- « Marqueur dans la phrase, ou moyenne du segment au lieu de CLS : `[tables.md]`, donc écart `[significatif / non significatif]`. »
 
-## 6. Error analysis · 8:45–10:45
+## 6. Analyse d'erreurs · 7:00 – 8:15
 
-**Show:** `results/error_analysis/.../summary.md` (category table), then the confusion matrix and the
-error bar chart in `analysis.ipynb`, then 2–3 rows of `atsc_errors.csv`.
+**À l'écran** : `summary.md` (tableau des catégories), puis la matrice de confusion dans `analysis.ipynb`, puis 2 lignes de `atsc_errors.csv`.
 
-**Say:**
-- "I categorised every test error, `[n]` polarity errors on laptops, more than the 100 required, with rules
-  for negation, contrast, comparatives, mixed polarity, neutral boundary, implicit opinion and unseen aspects."
-- "The biggest category is the neutral boundary: `[share]` of errors. Looking at examples, many 'neutral'
-  aspects are just mentioned, like 'it came with Windows 8', and the model reads an opinion that isn't there;
-  some gold labels are debatable too."
-- "Second, negation and contrast: 'not the cheapest machine, but…'. The word 'but' flips the sentiment from
-  one aspect to the next, and the model sometimes attaches the opinion to the wrong aspect."
-- Read one example aloud: the sentence, the aspect, gold vs predicted, and *why* you think it failed.
-- "Compared with the TF-IDF baseline, the transformer fixes most `[category]` errors but `[category]`
-  stays hard. For extraction, the main errors are boundaries on multi-word terms."
-- "These findings give my future work: negation-aware augmentation and a CRF or span layer for boundaries."
+**À dire**
+- « J'ai classé **toutes** les erreurs du test, `[n]` sur laptops, avec des règles : négation, contraste, comparatif, polarités mélangées, frontière du neutre, opinion implicite, aspect jamais vu. »
+- « Première cause : le **neutre**, `[part]` des erreurs. Exemple : *"It came with Windows 8 installed"* : c'est une simple mention, le modèle y voit une opinion. »
+- « Deuxième : **négation et contraste**. Dans *"not the cheapest, but…"*, le "but" fait passer l'opinion d'un aspect à l'autre. » Lire un exemple : aspect, vérité, prédiction, pourquoi.
+- « En extraction, l'erreur principale, ce sont les frontières des termes de plusieurs mots. »
+- « Ce qui en découle : augmenter les données avec des négations, et une couche CRF pour les frontières. »
 
-## 7. Live demo · 10:45–13:00
+## 7. Démo · 8:15 – 9:45
 
-**Show and do**, in this order:
-1. Laptops, the battery/screen example → **Analyse**. "Each aspect is coloured by polarity with its confidence.
-   Inference takes `[ms]`, and the sidebar shows the model size."
-2. "Why this polarity?" on *screen*. "Occlusion: I remove each word and measure the drop in probability.
-   'dim' pushes negative, which is what we want: the explanation shows what the model actually used."
-3. Example *"It came with Windows 8 installed and a 500GB hard drive."* → neutral aspects (or show a mistake
-   honestly and connect it to the error analysis).
-4. Switch to **restaurants**: *"The food was delicious but the waiter was rude and we waited an hour."* →
-   explicit aspects plus implicit categories (service).
-5. **Analyse many reviews** tab → paste the examples → dashboard of the most discussed aspects, CSV export.
-   "This is what a product team would use."
-6. Error handling: click Analyse with an empty box, then type "1234". "Invalid inputs get a clear message."
-7. Optional, 15 seconds: terminal with `docker run -p 8501:8501 nlp-project` and `pytest -q` passing.
+**À faire, dans l'ordre**
+1. Laptops, l'avis du début → **Analyse** : aspects colorés, confiance, temps d'inférence, taille du modèle (barre latérale).
+2. « Why this polarity? » sur *screen* : « J'enlève chaque mot et je mesure la chute de probabilité. "dim" pousse vers négatif : on voit ce que le modèle utilise vraiment. »
+3. Restaurants : *« The food was delicious but the waiter was rude and we waited an hour. »* → aspects + catégorie implicite *service*.
+4. Onglet **Analyse many reviews** → tableau de bord des aspects les plus cités, export CSV.
+5. Bouton Analyse avec champ vide → message d'erreur clair.
 
-## 8. Limits and conclusion · 13:00–14:00
+## 8. Conclusion · 9:45 – 10:00
 
-**Show:** README "Future Work", then the GitHub repo page.
-
-**Say:**
-- "Limits: English only, reviews from 2014, two domains; the CPU forced a small model locally; sarcasm and
-  comparisons remain hard."
-- "Ethics: aspect-level analysis can be used to game reviews or target competitors, and confidence scores
-  aren't calibrated, so they shouldn't drive decisions alone."
-- "To sum up: transformers improve every sub-task significantly over strong baselines, telling the model which
-  aspect to judge is essential, and the remaining errors are concentrated in neutral, negation and contrast."
-- "Everything is reproducible from the repository: one command per step, configs, tests and Docker. Thank you."
+**À dire**
+- « Le transformer bat significativement les baselines sur les trois tâches, dire au modèle quel aspect juger est indispensable, et les erreurs restantes sont le neutre, la négation et le contraste. Tout se reproduit depuis le repo : configs, tests, Docker. »
 
 ---
 
-## Questions the teacher may ask (prepare one or two sentences each)
+## Questions probables du prof (réponse en une phrase)
 
-- Why macro-F1 instead of accuracy? Why drop `conflict`?
-- What exactly does the paired bootstrap test, and why on sentences for span F1?
-- How are sub-word predictions mapped back to word spans? (`decode_tags`)
-- What is the difference between the pair input and the span pooling?
-- Why does the joint model use gold spans during training (teacher forcing) and predicted spans at test time?
-- Is occlusion faithful? What are its limits (cost, correlated words)?
-- What would you change with a GPU and one more month?
+- Pourquoi macro-F1 ? → classes déséquilibrées, chaque classe compte pareil.
+- Pourquoi un dev séparé ? → choisir l'epoch sans regarder le test.
+- Que teste le bootstrap apparié ? → la probabilité que le gain disparaisse si on rééchantillonne les mêmes exemples.
+- Comment passe-t-on des sous-tokens aux mots ? → offsets du tokenizer, puis extension aux limites du mot (`decode_tags`).
+- Pourquoi les spans de référence pendant l'entraînement du modèle joint ? → la tête de polarité apprend sur des aspects corrects ; au test elle reçoit les spans prédits.
+- Limites de l'occlusion ? → une passe par mot (coûteux), et les mots corrélés se compensent.

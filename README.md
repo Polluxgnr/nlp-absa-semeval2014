@@ -1,5 +1,7 @@
 # Aspect-Based Sentiment Analysis on SemEval-2014 reviews
 
+> Résumé en français : [RESUME.md](RESUME.md)
+
 ## Overview
 
 Overall sentiment hides what customers actually think: *"the battery life is amazing but the screen is too dim"*
