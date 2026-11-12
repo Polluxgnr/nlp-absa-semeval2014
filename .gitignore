@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.hf/
+*.log
+# large artefacts: trained weights and caches (download or retrain, see README)
+results/runs/**/model.pt
+results/cache/

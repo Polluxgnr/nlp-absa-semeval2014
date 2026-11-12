@@ -1,0 +1,110 @@
+{
+  "laptops_train": {
+    "sentences": 2741,
+    "sentences_with_aspects": 1342,
+    "aspect_terms": 2133,
+    "polarity": {
+      "neutral": 417,
+      "negative": 786,
+      "positive": 889,
+      "conflict": 41
+    },
+    "multiword_terms_pct": 36.6,
+    "mixed_polarity_sentences": 154,
+    "avg_tokens": 16.8,
+    "categories": {}
+  },
+  "laptops_dev": {
+    "sentences": 304,
+    "sentences_with_aspects": 146,
+    "aspect_terms": 225,
+    "polarity": {
+      "neutral": 43,
+      "positive": 98,
+      "negative": 80,
+      "conflict": 4
+    },
+    "multiword_terms_pct": 38.7,
+    "mixed_polarity_sentences": 11,
+    "avg_tokens": 16.0,
+    "categories": {}
+  },
+  "laptops_test": {
+    "sentences": 800,
+    "sentences_with_aspects": 422,
+    "aspect_terms": 654,
+    "polarity": {
+      "positive": 341,
+      "negative": 128,
+      "neutral": 169,
+      "conflict": 16
+    },
+    "multiword_terms_pct": 44.3,
+    "mixed_polarity_sentences": 38,
+    "avg_tokens": 14.7,
+    "categories": {}
+  },
+  "restaurants_train": {
+    "sentences": 2737,
+    "sentences_with_aspects": 1809,
+    "aspect_terms": 3300,
+    "polarity": {
+      "positive": 1941,
+      "neutral": 558,
+      "negative": 721,
+      "conflict": 80
+    },
+    "multiword_terms_pct": 25.0,
+    "mixed_polarity_sentences": 276,
+    "avg_tokens": 15.3,
+    "categories": {
+      "food": 1100,
+      "anecdotes/miscellaneous": 1030,
+      "service": 530,
+      "price": 286,
+      "ambience": 382
+    }
+  },
+  "restaurants_dev": {
+    "sentences": 304,
+    "sentences_with_aspects": 212,
+    "aspect_terms": 393,
+    "polarity": {
+      "negative": 84,
+      "positive": 223,
+      "neutral": 75,
+      "conflict": 11
+    },
+    "multiword_terms_pct": 20.9,
+    "mixed_polarity_sentences": 43,
+    "avg_tokens": 15.3,
+    "categories": {
+      "service": 67,
+      "food": 132,
+      "ambience": 49,
+      "anecdotes/miscellaneous": 102,
+      "price": 35
+    }
+  },
+  "restaurants_test": {
+    "sentences": 800,
+    "sentences_with_aspects": 606,
+    "aspect_terms": 1134,
+    "polarity": {
+      "positive": 728,
+      "conflict": 14,
+      "neutral": 196,
+      "negative": 196
+    },
+    "multiword_terms_pct": 28.0,
+    "mixed_polarity_sentences": 80,
+    "avg_tokens": 15.7,
+    "categories": {
+      "food": 418,
+      "service": 172,
+      "ambience": 118,
+      "anecdotes/miscellaneous": 234,
+      "price": 83
+    }
+  }
+}

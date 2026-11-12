@@ -1,0 +1,23 @@
+# Default run: aspect polarity (ATSC) on laptops with a sentence-pair input.
+# Every key can be overridden from the command line:
+#   python -m src.training --config configs/config.yaml --set task=joint domain=restaurants
+task: atsc                 # atsc | ate | joint | acsa
+domain: laptops            # laptops | restaurants (test + dev domain)
+model_name: distilroberta-base
+input_mode: pair           # atsc only: pair | marker | sentence (aspect-blind ablation)
+pooling: cls               # atsc only: cls | span
+freeze_encoder: false      # ablation: train only the heads
+class_weights: false
+tag_loss_weight: 0.5       # joint only: weight of the tagging loss vs the polarity loss
+max_len: 128
+batch_size: 16
+eval_batch_size: 64
+epochs: 4
+lr: 3.0e-5                 # encoder learning rate
+head_lr: 3.0e-4            # new heads learn faster
+weight_decay: 0.01
+warmup_ratio: 0.1
+dropout: 0.1
+max_grad_norm: 1.0
+seed: 42
+save_model: true

@@ -1,0 +1,16 @@
+# Core
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+scipy>=1.11
+PyYAML>=6.0
+torch>=2.2
+transformers>=4.44
+vaderSentiment>=3.3.2
+# Demo
+streamlit>=1.36
+plotly>=5.20
+# Analysis and tests
+matplotlib>=3.8
+seaborn>=0.13
+pytest>=8.0

@@ -1,0 +1,78 @@
+"""Run the full experiment suite: main models, ablations, extra seeds.
+
+Two profiles share the same suite and differ only in the encoder and its settings:
+  local  google/electra-small-discriminator (14M params, CPU friendly)
+  colab  roberta-base (125M params, needs a GPU; ~1-2 h for everything on a T4)
+
+Finished runs (results/runs/<name>/metrics.json exists) are skipped, so the
+script can be interrupted and restarted.
+
+Run:  python -m scripts.run_experiments --profile local [--only atsc_laptops_pair]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+from src.training import load_config, main
+
+PROFILES = {
+    "local": {"model_name": "google/electra-small-discriminator", "lr": 1.0e-4, "head_lr": 1.0e-3,
+              "epochs": 5, "batch_size": 16, "tag": "electra-small"},
+    "colab": {"model_name": "roberta-base", "lr": 2.0e-5, "head_lr": 2.0e-4,
+              "epochs": 5, "batch_size": 16, "tag": "roberta-base"},
+}
+
+# name -> overrides. "main" runs exist for both domains; ablations on laptops (the harder domain).
+SUITE: dict[str, dict] = {
+    # --- main systems
+    "atsc_laptops_pair": {"task": "atsc", "domain": "laptops"},
+    "atsc_restaurants_pair": {"task": "atsc", "domain": "restaurants"},
+    "ate_laptops": {"task": "ate", "domain": "laptops"},
+    "ate_restaurants": {"task": "ate", "domain": "restaurants"},
+    "joint_laptops": {"task": "joint", "domain": "laptops"},
+    "joint_restaurants": {"task": "joint", "domain": "restaurants"},
+    # --- ATSC ablations (laptops)
+    "abl_atsc_laptops_sentence_only": {"task": "atsc", "domain": "laptops", "input_mode": "sentence"},
+    "abl_atsc_laptops_marker": {"task": "atsc", "domain": "laptops", "input_mode": "marker"},
+    "abl_atsc_laptops_span_pool": {"task": "atsc", "domain": "laptops", "pooling": "span"},
+    "abl_atsc_laptops_frozen": {"task": "atsc", "domain": "laptops", "freeze_encoder": True},
+    "abl_atsc_laptops_class_weights": {"task": "atsc", "domain": "laptops", "class_weights": True},
+    "abl_atsc_laptops_cross_domain": {"task": "atsc", "domain": "laptops", "train_domains": ["restaurants"]},
+    "abl_atsc_laptops_both_domains": {"task": "atsc", "domain": "laptops", "train_domains": ["laptops", "restaurants"]},
+    # --- joint ablation: weight of the tagging loss
+    "abl_joint_laptops_lambda08": {"task": "joint", "domain": "laptops", "tag_loss_weight": 0.8},
+    # --- seeds for the main ATSC model (variance)
+    "atsc_laptops_pair_seed1": {"task": "atsc", "domain": "laptops", "seed": 1},
+    "atsc_laptops_pair_seed2": {"task": "atsc", "domain": "laptops", "seed": 2},
+    # --- implicit aspects: category sentiment (restaurants only)
+    "acsa_restaurants": {"task": "acsa", "domain": "restaurants", "epochs": 3},
+}
+
+
+def run_suite(profile: str, only: list[str] | None = None, save_models: tuple[str, ...] = ("joint_", "acsa_")) -> None:
+    prof = PROFILES[profile]
+    for name, over in SUITE.items():
+        if only and name not in only:
+            continue
+        run_name = f"{prof['tag']}/{name}"
+        if (Path("results/runs") / run_name / "metrics.json").exists():
+            print(f"skip {run_name}")
+            continue
+        overrides = [f"{k}={json.dumps(v)}" for k, v in {**prof, **over}.items() if k != "tag"]
+        overrides += [f"run_name={run_name}", f"save_model={json.dumps(name.startswith(save_models))}"]
+        print(f"\n===== {run_name}", flush=True)
+        t0 = time.perf_counter()
+        main(load_config("configs/config.yaml", overrides))
+        print(f"===== done {run_name} in {time.perf_counter() - t0:.0f}s", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--profile", choices=PROFILES, default="local")
+    parser.add_argument("--only", nargs="*")
+    args = parser.parse_args()
+    run_suite(args.profile, args.only)
