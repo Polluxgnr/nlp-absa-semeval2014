@@ -17,8 +17,8 @@ character offsets needed to map sub-tokens back to aspect spans.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 import torch
 from torch import nn
@@ -26,6 +26,8 @@ from transformers import AutoModel, AutoTokenizer
 
 from models.utils import BIO2ID, Span
 
+# Inline aspect markers for the "marker" ablation. Plain characters on purpose: new special
+# tokens would need resized, randomly initialised embeddings, which hurts a small dataset.
 MARK_L, MARK_R = "<t> ", " </t>"
 
 
@@ -53,6 +55,9 @@ def encode_aspects(tokenizer, examples: Sequence[tuple[str, Span]], labels: Sequ
 
     ``second`` overrides the text of the second segment (used for category names).
     """
+    # Why a sentence pair: one sentence often holds aspects with opposite opinions
+    # ("great battery, dim screen"). Putting the aspect in the second segment lets the
+    # encoder's attention condition every token on the aspect being judged (Sun et al., 2019).
     firsts, seconds, spans = [], [], []
     for i, (text, (s, e)) in enumerate(examples):
         if mode == "marker":
@@ -69,6 +74,8 @@ def encode_aspects(tokenizer, examples: Sequence[tuple[str, Span]], labels: Sequ
         enc = tokenizer(firsts, **kwargs)
     else:
         enc = tokenizer(firsts, [x or "" for x in seconds], **kwargs)
+    # The offset mapping gives each sub-token's character range, which is how a character
+    # span from the dataset is located among sub-tokens without re-tokenising by hand.
     masks = [_token_span_mask(enc["offset_mapping"][b].tolist(), enc.sequence_ids(b), spans[b])
              for b in range(len(firsts))]
     return Encoded(enc["input_ids"], enc["attention_mask"], torch.tensor(masks, dtype=torch.float),
@@ -89,11 +96,13 @@ def encode_tagging(tokenizer, texts: Sequence[str], spans: Sequence[Sequence[Spa
             row = []
             for (os, oe), sid in zip(offsets[b], seq_ids):
                 if sid is None or oe <= os:
-                    row.append(-100)
+                    row.append(-100)  # [CLS]/[SEP]/padding: ignored by the loss (ignore_index)
                     continue
                 tag = "O"
                 for s, e in sp:
                     if os < e and oe > s:
+                        # First sub-token of the term = B; later sub-tokens and words = I.
+                        # Labelling every sub-token (not only the first) gives more training signal.
                         tag = "B" if os <= s else "I"
                         break
                 row.append(BIO2ID[tag])
@@ -115,8 +124,10 @@ def decode_tags(text: str, offsets: Sequence[tuple[int, int]], tag_ids: Sequence
                 spans[-1][1] = oe
             else:
                 spans.append([os, oe])
+    # Gold spans are whole words, so a prediction cut inside a word ("touch" of "touchpad")
+    # would always be scored wrong; snapping to word boundaries fixes the encoding, not the model.
     out = []
-    for s, e in spans:  # extend to word boundaries (a sub-token may cut a word)
+    for s, e in spans:
         while s > 0 and text[s - 1].isalnum():
             s -= 1
         while e < len(text) and text[e].isalnum():
@@ -135,7 +146,7 @@ class _EncoderBase(nn.Module):
         self.encoder = encoder if encoder is not None else AutoModel.from_pretrained(model_name)
         self.hidden = self.encoder.config.hidden_size
         self.dropout = nn.Dropout(dropout)
-        if freeze_encoder:
+        if freeze_encoder:  # ablation: how much comes from fine-tuning vs. pretrained features
             for p in self.encoder.parameters():
                 p.requires_grad = False
 
@@ -144,7 +155,11 @@ class _EncoderBase(nn.Module):
 
 
 def span_pool(hidden: torch.Tensor, span_mask: torch.Tensor) -> torch.Tensor:
-    """Mean of the hidden states under ``span_mask``; falls back to the first token."""
+    """Mean of the hidden states under ``span_mask``; falls back to the first token.
+
+    Mean (not first sub-token) so multi-word aspects like "battery life" use every word,
+    and the result does not depend on how the tokenizer splits the term.
+    """
     denom = span_mask.sum(1, keepdim=True)
     pooled = (hidden * span_mask.unsqueeze(-1)).sum(1) / denom.clamp(min=1)
     return torch.where(denom > 0, pooled, hidden[:, 0])
@@ -188,6 +203,8 @@ class JointABSA(_EncoderBase):
     def __init__(self, model_name: str, num_polarities: int = 3, **kw) -> None:
         super().__init__(model_name, **kw)
         self.tag_head = nn.Linear(self.hidden, len(BIO2ID))
+        # A small MLP rather than a single linear layer: the pooled span vector was shaped by
+        # the tagging objective too, so the polarity head gets one hidden layer to re-project it.
         self.pol_head = nn.Sequential(nn.Linear(self.hidden, self.hidden), nn.Tanh(),
                                       nn.Linear(self.hidden, num_polarities))
 
@@ -198,6 +215,8 @@ class JointABSA(_EncoderBase):
         tag_logits = self.tag_head(self.dropout(h))
         if span_masks is None:
             return tag_logits, None
+        # Every aspect of every sentence reuses the same encoder output: flatten (sentence, aspect)
+        # pairs into one batch dimension, pool each span, then restore the (B, A) layout.
         B, A, T = span_masks.shape
         rep = span_pool(h.unsqueeze(1).expand(B, A, T, -1).reshape(B * A, T, -1), span_masks.reshape(B * A, T))
         return tag_logits, self.pol_head(self.dropout(rep)).reshape(B, A, -1)

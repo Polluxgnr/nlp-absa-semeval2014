@@ -19,7 +19,7 @@ from models.utils import POLARITIES, Span
 
 
 # --------------------------------------------------------------------------- ATE
-def span_counts(gold: Sequence[Sequence[Span]], pred: Sequence[Sequence[Span]]) -> np.ndarray:
+def span_counts(gold: Sequence[Sequence[tuple]], pred: Sequence[Sequence[tuple]]) -> np.ndarray:
     """Per-sentence (true positives, n_pred, n_gold) as an (N, 3) array."""
     rows = []
     for g, p in zip(gold, pred):
@@ -104,10 +104,31 @@ def paired_bootstrap(stat: Callable[[np.ndarray], float], stat_b: Callable[[np.n
     return {"delta": float(delta), "p_value": worse / n_boot}
 
 
-def macro_f1_stat(y_true: Sequence[str], y_pred: Sequence[str]) -> Callable[[np.ndarray], float]:
-    """Build a bootstrap statistic computing macro-F1 on resampled aspects."""
+def macro_f1_stat(y_true: Sequence[str], y_pred: Sequence[str],
+                  groups: Sequence[str] | None = None) -> Callable[[np.ndarray], float]:
+    """Build a bootstrap statistic computing macro-F1.
+
+    Without ``groups`` the bootstrap resamples aspects. With ``groups`` (the sentence id of
+    each aspect) it resamples whole sentences: aspects of one sentence share context and
+    are not independent, so resampling them one by one would make the intervals too narrow.
+    Pass ``n_units(groups)`` as ``n`` to ``bootstrap_ci`` / ``paired_bootstrap`` in that case.
+    """
     t, p = _encode(y_true), _encode(y_pred)
-    return lambda idx: _macro_f1(t[idx], p[idx])
+    if groups is None:
+        return lambda idx: _macro_f1(t[idx], p[idx])
+    _, inv = np.unique(np.asarray(groups), return_inverse=True)
+    members = [np.flatnonzero(inv == g) for g in range(inv.max() + 1)]
+
+    def stat(idx: np.ndarray) -> float:
+        sel = np.concatenate([members[i] for i in idx])
+        return _macro_f1(t[sel], p[sel])
+
+    return stat
+
+
+def n_units(groups: Sequence[str]) -> int:
+    """Number of distinct sentences, the resampling unit of a grouped bootstrap."""
+    return len(set(groups))
 
 
 def span_f1_stat(gold: Sequence[Sequence], pred: Sequence[Sequence]) -> Callable[[np.ndarray], float]:

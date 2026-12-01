@@ -11,8 +11,15 @@ import pytest
 import torch
 from sklearn.metrics import f1_score
 
-from models.advanced import (AspectClassifier, JointABSA, TokenTagger, decode_tags, encode_aspects,
-                             encode_tagging, span_pool)
+from models.advanced import (
+    AspectClassifier,
+    JointABSA,
+    TokenTagger,
+    decode_tags,
+    encode_aspects,
+    encode_tagging,
+    span_pool,
+)
 from models.baseline import FeatureTagger, LexiconTagger, MajorityClassifier, TfidfAspectClassifier
 from models.utils import BIO2ID, bio_to_spans, context_window, spans_to_bio, tokenize_with_offsets
 from src.evaluation import ate_metrics, atsc_metrics, bootstrap_ci, e2e_metrics, macro_f1_stat
@@ -116,7 +123,7 @@ def tiny(tmp_path_factory):
 def test_tagging_labels_align_with_spans(tiny):
     tok, _ = tiny
     enc = encode_tagging(tok, [TEXT], [GOLD])
-    labels = [l for l in enc.labels[0].tolist() if l != -100]
+    labels = [t for t in enc.labels[0].tolist() if t != -100]
     assert labels.count(BIO2ID["B"]) == 2
 
 

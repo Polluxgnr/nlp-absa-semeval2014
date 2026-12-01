@@ -1,0 +1,61 @@
+{
+  "run": "results\\runs\\electra-small\\atsc_laptops_pair",
+  "domain": "laptops",
+  "atsc": {
+    "errors": 155,
+    "evaluated": 638,
+    "by_category": {
+      "neutral_border": {
+        "n": 49,
+        "share": 0.316
+      },
+      "negation": {
+        "n": 34,
+        "share": 0.219
+      },
+      "mixed_polarity": {
+        "n": 26,
+        "share": 0.168
+      },
+      "contrast": {
+        "n": 22,
+        "share": 0.142
+      },
+      "comparative": {
+        "n": 11,
+        "share": 0.071
+      },
+      "implicit": {
+        "n": 7,
+        "share": 0.045
+      },
+      "unseen_aspect": {
+        "n": 4,
+        "share": 0.026
+      },
+      "other": {
+        "n": 2,
+        "share": 0.013
+      }
+    },
+    "tag_counts": {
+      "neutral_border": 115,
+      "unseen_aspect": 87,
+      "implicit": 78,
+      "mixed_polarity": 48,
+      "negation": 34,
+      "contrast": 29,
+      "long_sentence": 25,
+      "comparative": 17,
+      "other": 2
+    },
+    "confusions": {
+      "neutral->negative": 47,
+      "neutral->positive": 34,
+      "positive->negative": 27,
+      "positive->neutral": 18,
+      "negative->neutral": 16,
+      "negative->positive": 13
+    }
+  }
+}

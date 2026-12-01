@@ -149,9 +149,10 @@ with tab2:
         for i, r in enumerate(reviews):
             try:
                 results.append(pipe.analyze(r))
-            except ValueError:
-                pass
-            bar.progress((i + 1) / len(reviews))
+            except ValueError:  # empty or letter-free lines are skipped, not fatal
+                continue
+            finally:
+                bar.progress((i + 1) / len(reviews))
         rows = aggregate(results)
         st.success(f"{len(results)} reviews analysed in {time.perf_counter() - t0:.1f} s.")
         if rows:

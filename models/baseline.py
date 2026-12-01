@@ -16,7 +16,7 @@ ATSC
 from __future__ import annotations
 
 from collections import Counter
-from typing import Sequence
+from collections.abc import Sequence
 
 import numpy as np
 from scipy.sparse import hstack
@@ -44,7 +44,7 @@ class LexiconTagger:
         self.max_len = max_len
         self.lexicon: set[tuple[str, ...]] = set()
 
-    def fit(self, texts: Sequence[str], spans: Sequence[Sequence[Span]]) -> "LexiconTagger":
+    def fit(self, texts: Sequence[str], spans: Sequence[Sequence[Span]]) -> LexiconTagger:
         """Collect aspect terms and filter them by how often they are real aspects."""
         as_aspect: Counter = Counter()
         for text, sp in zip(texts, spans):
@@ -105,7 +105,7 @@ class FeatureTagger:
         self.vec = DictVectorizer()
         self.clf = LogisticRegression(C=C, max_iter=2000)
 
-    def fit(self, texts: Sequence[str], spans: Sequence[Sequence[Span]]) -> "FeatureTagger":
+    def fit(self, texts: Sequence[str], spans: Sequence[Sequence[Span]]) -> FeatureTagger:
         X, y = [], []
         for text, sp in zip(texts, spans):
             toks = tokenize_with_offsets(text)
@@ -132,7 +132,7 @@ class FeatureTagger:
 class MajorityClassifier:
     """Predicts the most frequent training label."""
 
-    def fit(self, X: Sequence[AspectExample], y: Sequence[str]) -> "MajorityClassifier":
+    def fit(self, X: Sequence[AspectExample], y: Sequence[str]) -> MajorityClassifier:
         self.label = Counter(y).most_common(1)[0][0]
         return self
 
@@ -149,7 +149,7 @@ class VaderWindowClassifier:
         self.sia = SentimentIntensityAnalyzer()
         self.width, self.threshold = width, threshold
 
-    def fit(self, X: Sequence[AspectExample], y: Sequence[str]) -> "VaderWindowClassifier":
+    def fit(self, X: Sequence[AspectExample], y: Sequence[str]) -> VaderWindowClassifier:
         return self  # rule-based, nothing to learn
 
     def score(self, text: str, span: Span) -> float:
@@ -179,7 +179,7 @@ class TfidfAspectClassifier:
     def _windows(self, X: Sequence[AspectExample]) -> list[str]:
         return [context_window(t, s, self.width) for t, s in X]
 
-    def fit(self, X: Sequence[AspectExample], y: Sequence[str]) -> "TfidfAspectClassifier":
+    def fit(self, X: Sequence[AspectExample], y: Sequence[str]) -> TfidfAspectClassifier:
         blocks = [self.win_vec.fit_transform(self._windows(X))]
         if self.use_sentence:
             blocks.append(self.sent_vec.fit_transform([t for t, _ in X]))

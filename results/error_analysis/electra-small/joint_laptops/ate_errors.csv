@@ -1,0 +1,270 @@
+type,span,id,text,multiword,unseen
+false_positive,$350,958:1,"Other than not being a fan of click pads (industry standard these days) and the lousy internal speakers, it's hard for me to find things about this notebook I don't like, especially considering the $350 price tag.",True,True
+boundary,installation disk,282:9,No installation disk (DVD) is included.,True,True
+boundary,DVD,282:9,No installation disk (DVD) is included.,False,False
+false_negative,priced,3:1,"Luckily, for all of us contemplating the decision, the Mac Mini is priced just right.",False,False
+false_positive,tax,293:1,I had gotten this model for  $1199.00 on my State's tax-free weekend and had a $100 off coupon for a MacBook at the local BestBuy!,False,True
+false_negative,works,663:1,"Super light, super sexy and everything just works.",False,False
+false_positive,charging,847:1,The battery life is excellent- 6-7 hours without charging.,False,False
+false_negative,works,561:1,I've had my computer for 2 weeks already and it works perfectly.,False,False
+false_positive,presses,387:7,Keyboard responds well to presses.,False,True
+false_positive,receiver,655:1,The receiver was full of superlatives for the quality and performance.,False,True
+boundary,OS itself,301:1,I was extremely happy with the OS itself.,True,True
+false_positive,MBP,448:3,The new MBP offers great portability and gives us confidence that we are not going to need to purchase a new laptop in 18 months.,False,True
+false_negative,portable computing,787:444,"The criticism has waned, and now I'd be the first to recommend an Air for truly portable computing.",True,True
+boundary,Office,787:495,"MS Office 2011 for Mac is wonderful, well worth it.",False,False
+false_negative,look,294:1,They don't just look good; they deliver excellent performance.,False,False
+boundary,SquareTrade,286:15,"I opted for the SquareTrade 3-Year Computer Accidental Protection Warranty ($1500-2000) which also support ""accidents"" like drops and spills that are NOT covered by AppleCare.",False,True
+boundary,Protection Warranty,286:15,"I opted for the SquareTrade 3-Year Computer Accidental Protection Warranty ($1500-2000) which also support ""accidents"" like drops and spills that are NOT covered by AppleCare.",True,True
+false_positive,money,46:1,Very powerful especially for the money.,False,True
+boundary,integrate,37:1,"It is very easy to integrate bluetooth devices, and USB devices are recognized almost instantly.",False,True
+boundary,bluetooth devices,37:1,"It is very easy to integrate bluetooth devices, and USB devices are recognized almost instantly.",True,True
+boundary,graphic chip,891:8,"And the fact that Apple is driving the 13"" RMBP with the Intel4000 graphic chip seems underpowered (to me.",True,True
+boundary,DVD drive,19:1,Apple removed the DVD drive Firewire port (will work with adapter) and put the SDXC slot in a silly position on the back.,True,False
+boundary,Firewire port,19:1,Apple removed the DVD drive Firewire port (will work with adapter) and put the SDXC slot in a silly position on the back.,True,True
+false_positive,projector,151:1,And I can attach my projector to it.,False,True
+false_positive,product,605:1,":) Great product, great price, great delivery, and great service.",False,True
+boundary,games,609:1,"I had the same reasons as most PC users: the price, the overbearing restrictions of OSX and lack of support for games.",False,False
+false_positive,air flow,787:622,Be sure to have good air flow where ever you put it.,True,True
+false_positive,user,1122:5,The settings are not user-friendly either.,False,True
+false_positive,device,998:1,"However, there are MAJOR issues with the touchpad which render the device nearly useless.",False,True
+false_negative,Mavericks,104:1,I've already upgraded o Mavericks and I am impressed with everything about this computer.,False,True
+false_positive,commputer,787:711,So this is very good commputer and i highly suggest it.,False,True
+false_positive,mbp,517:1,the mbp i recieved was everything it should have been.,False,True
+false_negative,i5,218:1,Not as fast as I would have expect for an i5.,False,True
+false_positive,camera,16:1,"The performance seems quite good, and built-in applications like iPhoto work great with my phone and camera.",False,False
+false_negative,Samsung 830 SSD,895:1,I did swap out the hard drive for a Samsung 830 SSD which I highly recommend.,True,True
+false_positive,sales,905:2,"Besides, the apple stocks have been falling due to lack of sales.",False,False
+false_negative,Starts up,714:1,Starts up in a hurry and everything is ready to go.,True,True
+false_negative,aluminum,786:876,"Yes, that's a good thing, but it's made from aluminum that scratches easily.",False,True
+boundary,in,566:1,Quick and has built in virus control.,False,True
+boundary,virus control,566:1,Quick and has built in virus control.,True,True
+boundary,snow,857:1,It's so nice that the battery last so long and that this machine has the snow lion!,False,True
+false_positive,stylish,476:1,You can do absolutely anything and is very fast and stylish.,False,True
+false_positive,air condition,890:1,it does get hot when using on a bed or sofa and gets warm on a desk....this is in an un-air conditioned room.....in air condition it gets slightly warm......,True,True
+false_negative,start up,269:1,On start up it asks endless questions just so itune can sell you more of their products.,True,False
+false_negative,itune,269:1,On start up it asks endless questions just so itune can sell you more of their products.,False,True
+false_positive,touch cables,787:628,"One more thing, this mac does NOT come with restore disks and I am not sure if you can make them direct from the mac like you can with newer PC's, also the charging cables are made of the same cheap material as the iPhone/iPod touch cables.",True,True
+false_negative,material,787:628,"One more thing, this mac does NOT come with restore disks and I am not sure if you can make them direct from the mac like you can with newer PC's, also the charging cables are made of the same cheap material as the iPhone/iPod touch cables.",False,True
+false_negative,screen,1027:1,I had a little problem adjusting to the small screen but works fine as long as I remember to carry my glasses.,False,False
+false_negative,works,705:1,"I have experienced no problems, works as anticipated.",False,False
+false_positive,running,873:1,System is running great.,False,False
+boundary,customize,633:1,Easy to customize setting and even create your own bookmarks.,False,True
+boundary,setting,633:1,Easy to customize setting and even create your own bookmarks.,False,False
+boundary,bookmarks,633:1,Easy to customize setting and even create your own bookmarks.,False,True
+false_positive,pooch,276:1,They really screwed the pooch on this one.,False,True
+false_negative,working,1076:1,"it has all the features that we expected and the price was good, working well so far.",False,False
+false_positive,coder,112:1,"I work as a designer and coder and I needed a new buddy to work with, not gaming.",False,True
+false_negative,gaming,112:1,"I work as a designer and coder and I needed a new buddy to work with, not gaming.",False,False
+false_negative,scanning,1:26,The only issue came when I tried scanning to the mac.,False,True
+boundary,price,993:1,I think this is about as good as it gets at anything close to this price point.,False,False
+false_negative,works,945:1,It's just what we were looking for and it works great.,False,False
+false_positive,life,542:1,Having a Mac certainly makes life easier.,False,False
+false_negative,working,709:1,It's so quick and responsive that it makes working/surfing on a computer so much more pleasurable!,False,False
+false_negative,surfing,709:1,It's so quick and responsive that it makes working/surfing on a computer so much more pleasurable!,False,False
+false_positive,run,87:1,"It works fine, and all the software seems to run pretty well.",False,False
+false_negative,gaming,0:1,"I'm using this computer for word processing, web browsing, some gaming, and I'm learning programming.",False,False
+false_positive,box,477:1,"My wife was so excited to open the box, but quickly came to see that it did not function as it should.",False,True
+false_negative,function,477:1,"My wife was so excited to open the box, but quickly came to see that it did not function as it should.",False,False
+false_negative,"Apple ""Help""",160:19,"Apple ""Help"" is a mixed bag.",True,True
+false_negative,work,268:1,It suddenly can not work.,False,False
+boundary,off switch,200:1,The on/off switch is a bit obscure in the rear corner.,True,True
+boundary,Intel 4000 graphics,2:1,"The only task that this computer would not be good enough for would be gaming, otherwise the integrated Intel 4000 graphics work well for other tasks.",True,True
+false_positive,quality,231:1,I'm hoping the rest of the features will be the signature quality of apple.,False,False
+boundary,editing,923:1,"I use it mostly for content creation (Audio, video, photo editing) and its reliable.",False,False
+false_negative,Audio,923:1,"I use it mostly for content creation (Audio, video, photo editing) and its reliable.",False,False
+false_negative,video,923:1,"I use it mostly for content creation (Audio, video, photo editing) and its reliable.",False,False
+boundary,built in,889:1,I have been PC for years but this computer is intuitive and its built in features are a great help,True,True
+boundary,features,889:1,I have been PC for years but this computer is intuitive and its built in features are a great help,False,False
+false_negative,works,796:1,It works great and I am so happy I bought it.,False,False
+false_positive,use,1138:1,"I like the design and ease of use with the keyboard, plenty of ports.",False,False
+false_positive,maneuverable,787:372,Very light and easily maneuverable.,False,True
+false_positive,space,999:1,The smaller size was a bonus because of space restrictions.,False,False
+false_negative,size,999:1,The smaller size was a bonus because of space restrictions.,False,False
+boundary,manyLegacy programs,456:1,"In fact I still use manyLegacy programs (Appleworks, FileMaker Pro, Quicken, Photoshop etc)!",True,True
+boundary,FileMaker,456:1,"In fact I still use manyLegacy programs (Appleworks, FileMaker Pro, Quicken, Photoshop etc)!",False,True
+false_negative,Quicken,456:1,"In fact I still use manyLegacy programs (Appleworks, FileMaker Pro, Quicken, Photoshop etc)!",False,True
+boundary,loading,201:1,It's fast at loading the internet.,False,True
+false_positive,Microsoft,962:1,"Unfortunately, it runs XP and Microsoft is dropping support next April.",False,True
+false_positive,MBP,281:1,"First off, I really do like my MBP... once used to the OS it is pretty easy to get around, and the overall build is great... eg the keyboard is one of the best to type on.",False,True
+boundary,build,281:1,"First off, I really do like my MBP... once used to the OS it is pretty easy to get around, and the overall build is great... eg the keyboard is one of the best to type on.",False,False
+false_negative,system,926:1,It is made of such solid construction and since I have never had a Mac using my iPhone helped me get used to the system a bit.,False,False
+boundary,unibody,829:1,Very nice unibody construction.,False,True
+boundary,construction,829:1,Very nice unibody construction.,False,True
+false_positive,review,29:452,"***The review below is no longer relevant, Apple has fixed the issue.",False,True
+boundary,HDMI,29:783,"There is no HDMI receptacle, nor is there an SD card slot located anywhere on the device.",False,False
+boundary,receptacle,29:783,"There is no HDMI receptacle, nor is there an SD card slot located anywhere on the device.",False,True
+false_negative,works,758:1,It came in brand new and works perfectly.,False,False
+false_negative,feels,706:1,"It looks and feels solid, with a flawless finish.",False,True
+false_positive,power-off,460:1,Then the system would many times not power down without a forced power-off.,False,True
+false_negative,system,460:1,Then the system would many times not power down without a forced power-off.,False,False
+false_negative,power down,460:1,Then the system would many times not power down without a forced power-off.,True,True
+false_negative,works,952:1,"This item is a beautiful piece, it works well, it is easy to carry and handle.",False,False
+false_negative,footprint,25:1,It's silent and has a very small footprint on my desk.,False,True
+boundary,4000 graphics chipset,204:1,Apple is aware of this issue and this is either old stock or a defective design involving the intel 4000 graphics chipset.,True,True
+false_negative,design,204:1,Apple is aware of this issue and this is either old stock or a defective design involving the intel 4000 graphics chipset.,False,False
+boundary,OSX,29:226,OSX Mountain Lion  soon to upgrade to Mavericks.,False,False
+false_negative,Mavericks,29:226,OSX Mountain Lion  soon to upgrade to Mavericks.,False,True
+false_positive,home run,548:1,Apple hit a home run here.,True,True
+false_positive,"13""",786:713,"I just bought the new MacBook Pro, the 13"" model, and I can't believe Apple keeps making the same mistake with regard to USB ports.",True,True
+false_negative,wakes,898:3,It wakes in less than a second when I open the lid.,False,True
+false_positive,"17""",959:1,"My last laptop was a 17"" ASUS gaming machine, which performed admirably, but having since built my own desktop and really settling into the college life, I found myself wanting something smaller and less cumbersome, not to mention that the ASUS had been slowly developing problems ever since I bought it about 4 years ago.",True,False
+false_positive,ASUS,959:1,"My last laptop was a 17"" ASUS gaming machine, which performed admirably, but having since built my own desktop and really settling into the college life, I found myself wanting something smaller and less cumbersome, not to mention that the ASUS had been slowly developing problems ever since I bought it about 4 years ago.",False,True
+false_positive,gaming,959:1,"My last laptop was a 17"" ASUS gaming machine, which performed admirably, but having since built my own desktop and really settling into the college life, I found myself wanting something smaller and less cumbersome, not to mention that the ASUS had been slowly developing problems ever since I bought it about 4 years ago.",False,False
+false_positive,ASUS,959:1,"My last laptop was a 17"" ASUS gaming machine, which performed admirably, but having since built my own desktop and really settling into the college life, I found myself wanting something smaller and less cumbersome, not to mention that the ASUS had been slowly developing problems ever since I bought it about 4 years ago.",False,True
+false_negative,performed,959:1,"My last laptop was a 17"" ASUS gaming machine, which performed admirably, but having since built my own desktop and really settling into the college life, I found myself wanting something smaller and less cumbersome, not to mention that the ASUS had been slowly developing problems ever since I bought it about 4 years ago.",False,False
+boundary,finger,787:193,And as for all the fancy finger swipes -- I just gave up and attached a mouse.,False,True
+boundary,OS,928:1,I like coming back to Mac OS but this laptop is lacking in speaker quality compared to my $400  old HP laptop.,False,False
+false_positive,computing equipment,29:396,I finally own a piece of computing equipment that I don't want to take a baseball bat and destroy.,True,True
+false_positive,User,877:1,"User friendly, fast and high tech  It is amazing!",False,True
+false_positive,tech,877:1,"User friendly, fast and high tech  It is amazing!",False,True
+false_negative,entertainment uses,242:1,It's great for streaming video and other entertainment uses.,True,True
+boundary,office,507:1,There were small problems with Mac office.,False,False
+boundary,Tech Support,579:1,I understand I should call Apple Tech Support about any variables(which is my purpose of writing this con) as variables could be a bigger future problem.,True,False
+false_positive,variables,579:1,I understand I should call Apple Tech Support about any variables(which is my purpose of writing this con) as variables could be a bigger future problem.,False,True
+false_positive,variables,579:1,I understand I should call Apple Tech Support about any variables(which is my purpose of writing this con) as variables could be a bigger future problem.,False,True
+false_negative,works,341:1,"It still works and it's extremely user friendly, so I would recommend it for new computer user and also for those who are just looking for a more efficient way to do things",False,False
+false_negative,Office,1075:1,(but Office can be purchased) IF I ever need a laptop again I am for sure purchasing another Toshiba!!,False,False
+false_negative,SSD,313:1,"Performance is much much better on the Pro, especially if you install an SSD on it.",False,True
+false_negative,fans,202:1,"The Mac mini is about 8x smaller than my old computer which is a huge bonus and runs very quiet, actually the fans aren't audible unlike my old pc",False,False
+boundary,OS,414:1,MAYBE The Mac OS improvement were not The product they Want to offer.,False,False
+false_negative,Mac ecosystem,786:867,I thought the transition would be difficult at best and would take some time to fully familiarize myself with the new Mac ecosystem.,True,True
+false_positive,pricey,693:1,It's also very pricey but you just have to tell yourself it's an investment and that it's gonna last you a long time.,False,True
+false_negative,SSD,938:1,!so nice .. stable .. fast .. now i got my SSD !,False,True
+boundary,voice,968:5,"Also, in using the built-in camera, my voice recording for my vlog sounds like the interplanetary transmissions in the ""Star Wars"" saga.",False,True
+false_positive,interplanetary,968:5,"Also, in using the built-in camera, my voice recording for my vlog sounds like the interplanetary transmissions in the ""Star Wars"" saga.",False,True
+false_positive,Star,968:5,"Also, in using the built-in camera, my voice recording for my vlog sounds like the interplanetary transmissions in the ""Star Wars"" saga.",False,True
+false_negative,function,547:17,Yet my mac continues to function properly.,False,False
+boundary,construction,275:7,"Here are the things that made me confident with my purchase:Build Quality - Seriously, you can't beat a unibody construction.",False,True
+boundary,connectivity,286:3,It provides much more flexibility for connectivity.,False,True
+boundary,tutorials,29:172,Mac tutorials do help.,False,False
+boundary,OSX,271:4,OSX Lion is a great performer..extremely fast and reliable.,False,False
+false_negative,body,0:3,The Mini's body hasn't changed since late 2010- and for a good reason.,False,False
+boundary,rendering,0:14,3D rendering slows it down considerably.,False,True
+boundary,OS,22:0,Got this Mac Mini with OS X Mountain Lion for my wife.,False,False
+false_positive,tax,420:1,"fast, great screen, beautiful apps for a laptop;priced at 1100 on the apple website;amazon had it for 1098+ tax -  plus i had a 10% off coupon from amazon-cost me 998 plus tax- 1070- OTD!",False,True
+false_positive,coupon,420:1,"fast, great screen, beautiful apps for a laptop;priced at 1100 on the apple website;amazon had it for 1098+ tax -  plus i had a 10% off coupon from amazon-cost me 998 plus tax- 1070- OTD!",False,True
+false_negative,cost,420:1,"fast, great screen, beautiful apps for a laptop;priced at 1100 on the apple website;amazon had it for 1098+ tax -  plus i had a 10% off coupon from amazon-cost me 998 plus tax- 1070- OTD!",False,False
+false_positive,iMac,267:1,"The Like New condition of the iMac MC309LL/A on Amazon is at $900+ level only, and it is a Quad-Core 2.5 GHz CPU (similar to the $799 Mini), with Radeon HD 6750M 512MB graphic card (this mini is integrated Intel 4000 card), and it even comes with wireless Apple Keyboard and Mouse, all put together in neat and nice package.",False,True
+boundary,Quad-Core,267:1,"The Like New condition of the iMac MC309LL/A on Amazon is at $900+ level only, and it is a Quad-Core 2.5 GHz CPU (similar to the $799 Mini), with Radeon HD 6750M 512MB graphic card (this mini is integrated Intel 4000 card), and it even comes with wireless Apple Keyboard and Mouse, all put together in neat and nice package.",False,False
+boundary,CPU,267:1,"The Like New condition of the iMac MC309LL/A on Amazon is at $900+ level only, and it is a Quad-Core 2.5 GHz CPU (similar to the $799 Mini), with Radeon HD 6750M 512MB graphic card (this mini is integrated Intel 4000 card), and it even comes with wireless Apple Keyboard and Mouse, all put together in neat and nice package.",False,False
+boundary,Radeon HD,267:1,"The Like New condition of the iMac MC309LL/A on Amazon is at $900+ level only, and it is a Quad-Core 2.5 GHz CPU (similar to the $799 Mini), with Radeon HD 6750M 512MB graphic card (this mini is integrated Intel 4000 card), and it even comes with wireless Apple Keyboard and Mouse, all put together in neat and nice package.",True,True
+boundary,512MB,267:1,"The Like New condition of the iMac MC309LL/A on Amazon is at $900+ level only, and it is a Quad-Core 2.5 GHz CPU (similar to the $799 Mini), with Radeon HD 6750M 512MB graphic card (this mini is integrated Intel 4000 card), and it even comes with wireless Apple Keyboard and Mouse, all put together in neat and nice package.",False,True
+boundary,graphic card,267:1,"The Like New condition of the iMac MC309LL/A on Amazon is at $900+ level only, and it is a Quad-Core 2.5 GHz CPU (similar to the $799 Mini), with Radeon HD 6750M 512MB graphic card (this mini is integrated Intel 4000 card), and it even comes with wireless Apple Keyboard and Mouse, all put together in neat and nice package.",True,True
+boundary,Intel 4000 card,267:1,"The Like New condition of the iMac MC309LL/A on Amazon is at $900+ level only, and it is a Quad-Core 2.5 GHz CPU (similar to the $799 Mini), with Radeon HD 6750M 512MB graphic card (this mini is integrated Intel 4000 card), and it even comes with wireless Apple Keyboard and Mouse, all put together in neat and nice package.",True,True
+boundary,wireless,267:1,"The Like New condition of the iMac MC309LL/A on Amazon is at $900+ level only, and it is a Quad-Core 2.5 GHz CPU (similar to the $799 Mini), with Radeon HD 6750M 512MB graphic card (this mini is integrated Intel 4000 card), and it even comes with wireless Apple Keyboard and Mouse, all put together in neat and nice package.",False,False
+boundary,Apple Keyboard and Mouse,267:1,"The Like New condition of the iMac MC309LL/A on Amazon is at $900+ level only, and it is a Quad-Core 2.5 GHz CPU (similar to the $799 Mini), with Radeon HD 6750M 512MB graphic card (this mini is integrated Intel 4000 card), and it even comes with wireless Apple Keyboard and Mouse, all put together in neat and nice package.",True,True
+false_negative,package,267:1,"The Like New condition of the iMac MC309LL/A on Amazon is at $900+ level only, and it is a Quad-Core 2.5 GHz CPU (similar to the $799 Mini), with Radeon HD 6750M 512MB graphic card (this mini is integrated Intel 4000 card), and it even comes with wireless Apple Keyboard and Mouse, all put together in neat and nice package.",False,True
+false_negative,cover,419:2,Put a cover on it and is a little better but that is my only complaint.,False,True
+boundary,9ghz,293:3,The 2.9ghz dual-core i7 chip really out does itself.,False,True
+boundary,dual-core i7 chip,293:3,The 2.9ghz dual-core i7 chip really out does itself.,True,True
+boundary,up,786:1277,It is pretty snappy and starts up in about 30 seconds which is good enough for me.,False,True
+false_negative,noise,463:26,"So noise is reduced at least 50% and the heat is much better, now it doesn't feel hot but warm.",False,True
+false_positive,design industry,441:1,I would say that 85% of the design industry is Mac for good reason.,True,True
+false_positive,13,289:1,"I was having a though time deciding between the 13"" MacBook Air or the MacBook Pro 13"" (Both baseline models, priced at 1,200 $ retail)",False,True
+false_negative,priced,289:1,"I was having a though time deciding between the 13"" MacBook Air or the MacBook Pro 13"" (Both baseline models, priced at 1,200 $ retail)",False,False
+false_positive,background,786:1193,The audio volume is quite low and virtually unusable in a room with any background activity.,False,True
+boundary,Windows,787:207,I was given a demonstration of Windows 8.,False,False
+false_positive,MBP,314:3,"Their products, including the MBP, are beautiful, sleek and clever.",False,True
+false_positive,MBP,314:67,The MBP is beautiful has many wonderful capabilities.,False,True
+false_negative,settings,339:4,"I thought that it will be fine, if i do some settings.",False,True
+false_negative,internet,1056:1,"It was important that it was powerful enough to do all of the tasks he needed on the internet, word processing, graphic design and gaming.",False,False
+false_positive,connect scale,1077:1,"WiFi capability, disk drive and multiple USB ports to connect scale and printers was all that was required.",True,True
+false_positive,printers,1077:1,"WiFi capability, disk drive and multiple USB ports to connect scale and printers was all that was required.",False,True
+boundary,nail slot,1053:13,"The SD card reader is slightly recessed and upside down (the nail slot on the card cannot be accessed), if this was a self ejecting slot this would not be an issue, but its not.",True,True
+boundary,card,1053:13,"The SD card reader is slightly recessed and upside down (the nail slot on the card cannot be accessed), if this was a self ejecting slot this would not be an issue, but its not.",False,True
+boundary,ejecting slot,1053:13,"The SD card reader is slightly recessed and upside down (the nail slot on the card cannot be accessed), if this was a self ejecting slot this would not be an issue, but its not.",True,True
+boundary,anodized,615:1,"Soft touch, anodized aluminum with laser cut precision and no flaws.",False,True
+false_positive,cut,615:1,"Soft touch, anodized aluminum with laser cut precision and no flaws.",False,True
+false_negative,touch,615:1,"Soft touch, anodized aluminum with laser cut precision and no flaws.",False,True
+false_positive,details,787:873,"Simple details, crafted aluminium and real glass make this laptop blow away the other plastic ridden, bulky sticker filled laptops.",False,True
+false_negative,aluminium,787:873,"Simple details, crafted aluminium and real glass make this laptop blow away the other plastic ridden, bulky sticker filled laptops.",False,True
+false_negative,glass,787:873,"Simple details, crafted aluminium and real glass make this laptop blow away the other plastic ridden, bulky sticker filled laptops.",False,True
+false_positive,brushed,261:0,First of all yes this is a mac and it has that nice brushed aluminum .,False,True
+boundary,16GB of,115:1,"After all was said and done, I essentially used that $450 savings to buy 16GB of RAM, TWO Seagate Momentus XT hybrid drives and an OWC upgrade kit to install the second hard drive.",True,True
+boundary,RAM,115:1,"After all was said and done, I essentially used that $450 savings to buy 16GB of RAM, TWO Seagate Momentus XT hybrid drives and an OWC upgrade kit to install the second hard drive.",False,False
+boundary,Seagate,115:1,"After all was said and done, I essentially used that $450 savings to buy 16GB of RAM, TWO Seagate Momentus XT hybrid drives and an OWC upgrade kit to install the second hard drive.",False,True
+boundary,XT hybrid drives,115:1,"After all was said and done, I essentially used that $450 savings to buy 16GB of RAM, TWO Seagate Momentus XT hybrid drives and an OWC upgrade kit to install the second hard drive.",True,True
+false_positive,Inspiron,843:1,"The Dell Inspiron is fast and has a number pad on the keyboard, which I miss on my Apple laptops.",False,True
+boundary,number pad,843:1,"The Dell Inspiron is fast and has a number pad on the keyboard, which I miss on my Apple laptops.",True,True
+boundary,keyboard,843:1,"The Dell Inspiron is fast and has a number pad on the keyboard, which I miss on my Apple laptops.",False,False
+boundary,hard drive,578:1,I was concerned that the downgrade to the regular hard drive would make it unacceptably slow but I need not have worried - this machine is the fastest I have ever owned...,True,False
+boundary,Mountain,787:619,I had to install Mountain Lion and it took a good two hours.,False,True
+false_negative,Micron SSD,29:322,I am replacing the HD with a Micron SSD soon.,True,True
+boundary,finger clicking,275:12,Plus two finger clicking as a replacement for the right click button is surprisingly intuitive.,True,True
+false_positive,charge,1035:1,The power plug has to be connected to the power adaptor to charge the battery but won't stay connected.,False,False
+false_negative,practicality,429:0,if yo like practicality this is the laptop for you.,False,True
+false_negative,monitors,203:1,I tried several monitors and several HDMI cables and this was the case each time.,False,True
+false_positive,troubleshooting,1160:2,The troubleshooting said it was the AC adaptor so we ordered a new one.,False,True
+false_negative,Fan,47:1,Fan only comes on when you are playing a game.,False,False
+false_negative,playing a game,47:1,Fan only comes on when you are playing a game.,True,True
+boundary,"tools"" menu",29:1175,"There is no ""tools"" menu.",True,True
+boundary,ADSl cable,121:1,Easy to install also small to leave anywhere at your bedroom also very easy to configure for ADSl cable or wifi.,True,True
+boundary,wifi,121:1,Easy to install also small to leave anywhere at your bedroom also very easy to configure for ADSl cable or wifi.,False,True
+false_positive,MBP,630:14,"Yes, the MBP is more expensive than competing PC laptops.",False,True
+false_positive,Apple,464:4,"Apple no longer includes iDVD with the computer and furthermore, Apple doesn't even offer it anymore!",False,True
+false_negative,Mac system,941:1,"At first, I feel a little bit uncomfortable in using the Mac system.",True,True
+false_negative,works,626:1,It just works out of the box and you have a lot of cool software included with the OS.,False,False
+false_negative,OS,626:1,It just works out of the box and you have a lot of cool software included with the OS.,False,False
+false_negative,works,525:1,its as advertised on here..... it works great and is not a waste of money!,False,False
+false_negative,Runs,786:82,Runs like a champ.....,False,False
+false_positive,Premium,692:1,Premium price for the OS more than anything else.,False,True
+false_positive,experience,479:6,"However, the experience was great since the OS does not become unstable and the application will simply shutdown and reopen.",False,True
+boundary,retina display,718:1,the retina display display make pictures i took years ago jaw dropping.,True,True
+false_negative,compact computing,109:1,The Mac Mini is probably the simplest example of compact computing out there.,True,True
+boundary,performance,96:1,"Instead, I'll focus more on the actual performance and feature set of the hardware itself so you can make an educated decision on which Mac to buy.",False,False
+boundary,feature set,96:1,"Instead, I'll focus more on the actual performance and feature set of the hardware itself so you can make an educated decision on which Mac to buy.",True,True
+boundary,hardware,96:1,"Instead, I'll focus more on the actual performance and feature set of the hardware itself so you can make an educated decision on which Mac to buy.",False,False
+boundary,games,325:1,"Additionally, there is barely a ventilation system in the computer, and even the simple activity of watching videos let alone playing steam games causes the laptop to get very very hot, and in fact impossible to keep on lap.",False,False
+false_negative,watching videos,325:1,"Additionally, there is barely a ventilation system in the computer, and even the simple activity of watching videos let alone playing steam games causes the laptop to get very very hot, and in fact impossible to keep on lap.",True,True
+boundary,OS,786:237,Now that I have upgraded to Lion I am much happier about MAC OS and have just bought an iMac for office.,False,False
+false_positive,iMac,786:237,Now that I have upgraded to Lion I am much happier about MAC OS and have just bought an iMac for office.,False,True
+false_negative,Lion,786:237,Now that I have upgraded to Lion I am much happier about MAC OS and have just bought an iMac for office.,False,True
+false_positive,upgradeable,786:179,User upgradeable RAM and HDD.,False,True
+boundary,DVD player,786:331,But I wanted the Pro for the CD/DVD player.,True,True
+boundary,OS,305:3,"I then upgraded to Mac OS X 10.8 ""Mountain Lion"".",False,False
+boundary,"24"" LCD screen",891:1,"At home and the office it gets plugged into an external 24"" LCD screen, so built in screen size is not terribly important.",True,True
+boundary,in,891:1,"At home and the office it gets plugged into an external 24"" LCD screen, so built in screen size is not terribly important.",False,True
+boundary,screen size,891:1,"At home and the office it gets plugged into an external 24"" LCD screen, so built in screen size is not terribly important.",True,False
+boundary,Bridge,443:1,"This version of MacBook Pro runs on a third-generation CPU (""Ivy Bridge""), not the latest fourth-generation Haswell CPU the 2013 version has.",False,True
+false_negative,fourth-generation Haswell CPU,443:1,"This version of MacBook Pro runs on a third-generation CPU (""Ivy Bridge""), not the latest fourth-generation Haswell CPU the 2013 version has.",True,True
+false_negative,case,786:842,and its not hard to accidentally bang it against something so i recommend getting a case to protect it.,False,False
+false_negative,log into the system,43:1,"Every time I log into the system after a few hours, there is this endlessly frustrating process that I have to go through.",True,True
+false_negative,works,1009:1,"I had to buy a wireless mouse to go with it, as I am old school and hate the pad, but knew that before I bought it, now it works great, need to get adjusted to the key board, as I am used to a bigger one and pounding.",False,False
+boundary,cost of,404:1,"When considering a Mac, look at the total cost of ownership and not just the initial price tag.",True,True
+false_positive,grip,271:28,The only thing I dislike about this laptop are the rubber pads found on the bottom of the computer for grip.,False,True
+boundary,ram,805:1,I will upgrade the ram myself (because with this model you can you can do it) later on.,False,False
+boundary,OS,75:1,"this Mac Mini does not have a built-in mic, and it would seem that its Mac OS 10.9 does not handle external microphones properly.",False,False
+false_positive,MBP,859:1,A lot of features and shortcuts on the MBP that I was never exposed to on a normal PC.,False,True
+false_positive,Mac,862:1,"working with Mac is so much easier, so many cool features.",False,True
+boundary,player,164:1,I only wish this mac had a CD/DVD player built in.,False,True
+boundary,keys,969:5,The only thing I miss is that my old Alienware laptop had backlit keys.,False,False
+boundary,keys,933:1,"The only thing I miss are the ""Home/End"" type keys and other things that I grew accustomed to after so long.",False,False
+boundary,Word,535:1,"So happy with this purchase, I just wish it came with Microsoft Word.",False,False
+false_positive,smoothness,940:1,"The screen, the software and the smoothness of the operating system.",False,True
+boundary,case,547:16,i have dropped mine a couple times with only a slim plastic case covering it.,False,False
+false_positive,pricey,635:1,I do admit it is pricey but the saying is really true with this MacBook Pro Laptop ( You get what you pay for).,False,True
+false_positive,technology,769:1,"It doesnt get hot like my PC, with technology always at the tip of our fingertips anytime I forget how to do something i just google it.",False,True
+boundary,"WLAN"" card",997:12,"I re-seated the ""WLAN"" card inside and re-installed the LAN device drivers.",True,True
+false_negative,built,934:1,"This by far beats any computer out on the market today built well, battery life AMAZING.",False,False
+boundary,Customer Support,884:1,I had to get Apple Customer Support to correct the problem.,True,False
+false_positive,feature,834:1,A veryimportant feature is Firewire 800 which in my experience works better then USB3 (in PC enabled with USB3)I was not originally sold on the MAC OS I felt it was inferior in many ways To Windows 7.,False,False
+boundary,OS,834:1,A veryimportant feature is Firewire 800 which in my experience works better then USB3 (in PC enabled with USB3)I was not originally sold on the MAC OS I felt it was inferior in many ways To Windows 7.,False,False
+boundary,graphics,146:1,"I like iTunes, the apparent security, the Mini form factor, all the nice graphics stuff.",False,False
+false_negative,remove the card,786:1472,The first time I used the card reader it took half an hour and a pair of tweezers to remove the card.,True,True
+boundary,spinning,755:1,"After replacing the spinning hard disk with an ssd drive, my mac is just flying.",False,True
+boundary,hard disk,755:1,"After replacing the spinning hard disk with an ssd drive, my mac is just flying.",True,False
+false_positive,iMac,277:1,Added an iMac about 2 years later.,False,True
+boundary,Board,474:1,"I seem to be having repeat problems as the Mother Board in this one is diagnosed as faulty, related to the graphics card.",False,False
+boundary,4G of,946:1,It also comes with 4G of RAM but if you're like me you want to max that out so I immediately put 8G of RAM in her and I've never used a computer that performs better.,True,True
+boundary,RAM,946:1,It also comes with 4G of RAM but if you're like me you want to max that out so I immediately put 8G of RAM in her and I've never used a computer that performs better.,False,False
+boundary,8G,946:1,It also comes with 4G of RAM but if you're like me you want to max that out so I immediately put 8G of RAM in her and I've never used a computer that performs better.,False,True
+boundary,RAM,946:1,It also comes with 4G of RAM but if you're like me you want to max that out so I immediately put 8G of RAM in her and I've never used a computer that performs better.,False,False
+false_negative,performs,946:1,It also comes with 4G of RAM but if you're like me you want to max that out so I immediately put 8G of RAM in her and I've never used a computer that performs better.,False,False
+false_negative,virtual home schooling,184:1,This computer is also awesome for my sons virtual home schooling.,True,True
+boundary,durability,932:1,also...- excellent operating system- size and weight for optimal mobility- excellent durability of the battery- the functions provided by the trackpad is unmatched by any other brand-,False,False
+boundary,battery,932:1,also...- excellent operating system- size and weight for optimal mobility- excellent durability of the battery- the functions provided by the trackpad is unmatched by any other brand-,False,False
+boundary,functions,932:1,also...- excellent operating system- size and weight for optimal mobility- excellent durability of the battery- the functions provided by the trackpad is unmatched by any other brand-,False,False
+boundary,trackpad,932:1,also...- excellent operating system- size and weight for optimal mobility- excellent durability of the battery- the functions provided by the trackpad is unmatched by any other brand-,False,False
+false_positive,iMac,256:1,This hardware seems to be better than the iMac in that it isn't $1400 and smaller.,False,True
+false_negative,updates,520:1,I've had it for about 2 months now and found no issues with software or updates.,False,False

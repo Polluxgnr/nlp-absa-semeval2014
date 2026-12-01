@@ -98,17 +98,21 @@ def categorise_ate(rows: list[dict], domain: str) -> pd.DataFrame:
     for r in rows:
         gold, pred = {tuple(x) for x in r["gold"]}, {tuple(x) for x in r["pred"]}
         text = r["text"]
-        for s, e in pred - gold:
+        errors = []  # this sentence's errors only, tagged below
+        for s, e in sorted(pred - gold):
+            # A wrong prediction overlapping a gold term is a boundary error (partly right),
+            # otherwise it is a term that does not exist (false positive).
             overlap = any(s < ge and e > gs for gs, ge in gold)
-            out.append({"id": r["id"], "type": "boundary" if overlap else "false_positive", "span": text[s:e]})
-        for s, e in gold - pred:
+            errors.append({"type": "boundary" if overlap else "false_positive", "span": text[s:e]})
+        for s, e in sorted(gold - pred):
             if any(s < pe and e > ps for ps, pe in pred):
-                continue  # already counted as a boundary error
-            out.append({"id": r["id"], "type": "false_negative", "span": text[s:e]})
-        for row in out[-(len(pred - gold) + len(gold - pred)):] if (pred - gold or gold - pred) else []:
-            row.setdefault("text", text)
-            row["multiword"] = len(tokenize_with_offsets(row["span"])) > 1
-            row["unseen"] = row["span"].lower() not in seen
+                continue  # already counted once, as a boundary error
+            errors.append({"type": "false_negative", "span": text[s:e]})
+        for err in errors:
+            err.update({"id": r["id"], "text": text,
+                        "multiword": len(tokenize_with_offsets(err["span"])) > 1,
+                        "unseen": err["span"].lower() not in seen})
+        out += errors
     return pd.DataFrame(out)
 
 
@@ -125,7 +129,7 @@ def run(run_dir: Path, ate: bool = False) -> dict:
     out = Path("results/error_analysis") / run_dir.relative_to("results/runs")
     out.mkdir(parents=True, exist_ok=True)
     summary: dict = {"run": str(run_dir), "domain": domain}
-    md = [f"# Error analysis: `{run_dir.relative_to('results/runs')}`\n"]
+    md = [f"# Error analysis: `{run_dir.relative_to('results/runs').as_posix()}`\n"]
     if not ate:
         df = categorise_atsc(preds, domain)
         df.to_csv(out / "atsc_errors.csv", index=False)

@@ -1,0 +1,24 @@
+{
+  "run": "results\\runs\\electra-small\\joint_laptops",
+  "domain": "laptops",
+  "ate": {
+    "errors": 269,
+    "evaluated": 654,
+    "by_category": {
+      "boundary": {
+        "n": 109,
+        "share": 0.405
+      },
+      "false_negative": {
+        "n": 82,
+        "share": 0.305
+      },
+      "false_positive": {
+        "n": 78,
+        "share": 0.29
+      }
+    },
+    "multiword_share": 0.242,
+    "unseen_share": 0.613
+  }
+}

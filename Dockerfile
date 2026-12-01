@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HF_HOME=/app
 WORKDIR /app
 
 # CPU build of PyTorch first (much smaller than the default CUDA wheel)
-RUN pip install --index-url https://download.pytorch.org/whl/cpu torch
+RUN pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 

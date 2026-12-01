@@ -1,0 +1,61 @@
+{
+  "run": "results\\runs\\electra-small\\atsc_restaurants_pair",
+  "domain": "restaurants",
+  "atsc": {
+    "errors": 180,
+    "evaluated": 1120,
+    "by_category": {
+      "neutral_border": {
+        "n": 51,
+        "share": 0.283
+      },
+      "mixed_polarity": {
+        "n": 48,
+        "share": 0.267
+      },
+      "negation": {
+        "n": 27,
+        "share": 0.15
+      },
+      "contrast": {
+        "n": 26,
+        "share": 0.144
+      },
+      "implicit": {
+        "n": 13,
+        "share": 0.072
+      },
+      "comparative": {
+        "n": 9,
+        "share": 0.05
+      },
+      "other": {
+        "n": 4,
+        "share": 0.022
+      },
+      "unseen_aspect": {
+        "n": 2,
+        "share": 0.011
+      }
+    },
+    "tag_counts": {
+      "neutral_border": 132,
+      "implicit": 106,
+      "mixed_polarity": 79,
+      "unseen_aspect": 69,
+      "contrast": 37,
+      "negation": 27,
+      "long_sentence": 21,
+      "comparative": 10,
+      "other": 4
+    },
+    "confusions": {
+      "neutral->positive": 71,
+      "positive->negative": 28,
+      "neutral->negative": 27,
+      "negative->positive": 20,
+      "negative->neutral": 19,
+      "positive->neutral": 15
+    }
+  }
+}

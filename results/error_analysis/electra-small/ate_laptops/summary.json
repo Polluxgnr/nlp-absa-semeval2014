@@ -1,0 +1,24 @@
+{
+  "run": "results\\runs\\electra-small\\ate_laptops",
+  "domain": "laptops",
+  "ate": {
+    "errors": 173,
+    "evaluated": 654,
+    "by_category": {
+      "boundary": {
+        "n": 73,
+        "share": 0.422
+      },
+      "false_negative": {
+        "n": 59,
+        "share": 0.341
+      },
+      "false_positive": {
+        "n": 41,
+        "share": 0.237
+      }
+    },
+    "multiword_share": 0.347,
+    "unseen_share": 0.647
+  }
+}

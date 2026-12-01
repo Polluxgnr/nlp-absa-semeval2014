@@ -30,17 +30,21 @@
 | Ablations à une variable | Mesurer ce que chaque choix apporte |
 | Analyse de toutes les erreurs par catégories | Comprendre pourquoi le modèle se trompe et quoi améliorer |
 
-## Résultats (test, %)
+## Résultats (test, %, ELECTRA-small sur CPU)
 
 | | Laptops | Restaurants |
 |---|---|---|
-| Polarité, meilleure baseline (TF-IDF, macro-F1) | 60,4 | 64,4 |
-| Polarité, transformer ELECTRA-small (macro-F1) | **70,9** [67,1 – 74,5] | voir `results/tables.md` |
 | Extraction, meilleure baseline (F1) | 57,8 | 73,2 |
+| Extraction, transformer | **82,9** | **87,2** |
+| Polarité, meilleure baseline (TF-IDF, macro-F1) | 60,4 | 64,4 |
+| Polarité, transformer | **70,9** | **75,9** |
 | Bout en bout, pipeline baseline (F1) | 40,8 | 57,2 |
+| Bout en bout, modèle joint | **56,7** | voir `results/tables.md` |
 
-Le reste (transformers en extraction et bout en bout, ablations, seeds, tests de significativité)
-est dans [`results/tables.md`](results/tables.md) une fois les expériences terminées.
+Tous les gains du transformer sont significatifs (bootstrap apparié, p < 0,001).
+Erreurs de polarité (laptops) : 155 sur 638 aspects, surtout le neutre (32 %), la négation (22 %) et les
+phrases à plusieurs opinions (17 %). Détails : [`results/tables.md`](results/tables.md),
+[`results/error_analysis/`](results/error_analysis/), choix justifiés : [`docs/DESIGN_CHOICES.md`](docs/DESIGN_CHOICES.md).
 
 ## Livrables
 
@@ -53,3 +57,4 @@ est dans [`results/tables.md`](results/tables.md) une fois les expériences term
 | Notebooks | `notebooks/exploration.ipynb`, `analysis.ipynb`, `colab_train.ipynb` |
 | Plan du rapport | `report/REPORT_OUTLINE.md` |
 | Script de la vidéo (10 min) | `report/VIDEO_SCRIPT.md` |
+| Justification des choix | `docs/DESIGN_CHOICES.md` |

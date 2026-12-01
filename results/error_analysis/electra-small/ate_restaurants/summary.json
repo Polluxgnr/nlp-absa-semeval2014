@@ -1,0 +1,24 @@
+{
+  "run": "results\\runs\\electra-small\\ate_restaurants",
+  "domain": "restaurants",
+  "ate": {
+    "errors": 212,
+    "evaluated": 1134,
+    "by_category": {
+      "boundary": {
+        "n": 92,
+        "share": 0.434
+      },
+      "false_positive": {
+        "n": 71,
+        "share": 0.335
+      },
+      "false_negative": {
+        "n": 49,
+        "share": 0.231
+      }
+    },
+    "multiword_share": 0.307,
+    "unseen_share": 0.58
+  }
+}

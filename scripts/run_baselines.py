@@ -13,11 +13,15 @@ import json
 import time
 from pathlib import Path
 
-from models.baseline import (FeatureTagger, LexiconTagger, MajorityClassifier, TfidfAspectClassifier,
-                             VaderWindowClassifier)
+from models.baseline import (
+    FeatureTagger,
+    LexiconTagger,
+    MajorityClassifier,
+    TfidfAspectClassifier,
+    VaderWindowClassifier,
+)
 from models.utils import set_seed, write_jsonl
-from src.evaluation import (ate_metrics, atsc_metrics, bootstrap_ci, e2e_metrics, macro_f1_stat,
-                            span_f1_stat)
+from src.evaluation import ate_metrics, atsc_metrics, bootstrap_ci, e2e_metrics, macro_f1_stat, n_units, span_f1_stat
 from src.preprocessing import ate_data, atsc_data, e2e_gold, load_split
 
 OUT = Path("results")
@@ -58,7 +62,8 @@ def run(seed: int = 42) -> dict:
             t0 = time.perf_counter()
             pred = clf.fit(Xtr, ytr).predict(Xte)
             m = atsc_metrics(yte, pred)
-            m["macro_f1_ci"] = bootstrap_ci(macro_f1_stat(yte, pred), len(yte))
+            ids = [mt["id"] for mt in meta]  # resample sentences, not aspects
+            m["macro_f1_ci"] = bootstrap_ci(macro_f1_stat(yte, pred, ids), n_units(ids))
             m["seconds"] = round(time.perf_counter() - t0, 2)
             res[f"atsc/{name}"] = m
             write_jsonl([{**mt, "text": x[0], "span": x[1], "gold": g, "pred": p}

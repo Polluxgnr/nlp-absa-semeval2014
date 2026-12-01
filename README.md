@@ -34,6 +34,7 @@ pip install -r requirements.txt
 python data/scripts/download.py      # original SemEval XML files -> data/raw
 python -m src.preprocessing          # -> data/processed/*.jsonl + stats.json
 pytest -q                            # 21 unit tests, offline
+ruff check .                         # lint
 ```
 
 ## Dataset
@@ -71,7 +72,7 @@ most ABSA work. Restaurant categories give 5 (sentence, category) examples per s
 | Implicit aspects | `AspectClassifier` (4 classes) | `[CLS] sentence [SEP] category [SEP]` → none / negative / neutral / positive |
 
 Encoders: `google/electra-small-discriminator` (14M parameters, CPU runs) and `roberta-base` (125M, GPU runs).
-Hyperparameters (`configs/config.yaml`): AdamW, encoder LR 1e-4 (ELECTRA-small) / 2e-5 (RoBERTa), heads 10× higher,
+Hyperparameters (`configs/config.yaml`, justified in [`docs/DESIGN_CHOICES.md`](docs/DESIGN_CHOICES.md)): AdamW, encoder LR 1e-4 (ELECTRA-small) / 2e-5 (RoBERTa), heads 10× higher,
 10% linear warmup then linear decay, batch 16, max length 128, gradient clipping 1.0, 5 epochs with the best dev
 epoch kept. Learning rates follow the encoders' original fine-tuning recipes; the dev curves in
 `notebooks/analysis.ipynb` justify the epoch count.
@@ -94,8 +95,8 @@ On Colab, open `notebooks/colab_train.ipynb` and *Run all*. Every run writes `co
 * **ATE**: exact-match span precision, recall, F1 (a partially found term counts as wrong).
 * **ATSC**: accuracy and **macro-F1** (the main metric, because the classes are imbalanced and neutral is rare).
 * **End-to-end**: F1 on (span, polarity) pairs.
-* **Uncertainty**: 95% percentile bootstrap CIs (1,000 resamples) and a **paired bootstrap** test for every
-  comparison; 3 seeds for the main model.
+* **Uncertainty**: 95% percentile bootstrap CIs (1,000 resamples of test *sentences*, because aspects of one
+  sentence are not independent) and a **paired bootstrap** test for every comparison; 3 seeds for the main model.
 
 ```bash
 python -m scripts.make_tables --tag electra-small          # -> results/tables.md
@@ -103,16 +104,26 @@ python -m scripts.error_analysis --run results/runs/electra-small/atsc_laptops_p
 python -m scripts.error_analysis --run results/runs/electra-small/joint_laptops --ate
 ```
 
-Baseline results (test, %):
+Main results (test, %, ELECTRA-small on CPU; 95% CIs resample test sentences):
 
 | | Laptops | Restaurants |
 |---|---|---|
-| ATE: lexicon / feature LR (F1) | 57.1 / 57.8 | 69.6 / 73.2 |
-| ATSC: majority / VADER / TF-IDF LR (macro-F1) | 23.2 / 53.0 / 60.4 | 26.3 / 59.3 / 64.4 |
-| End-to-end: feature LR → TF-IDF LR (F1) | 40.8 | 57.2 |
+| **Extraction** (span F1): lexicon / feature LR | 57.1 / 57.8 | 69.6 / 73.2 |
+| **Extraction**: transformer BIO tagger | **82.9** [79.6, 85.9] | **87.2** [85.1, 89.2] |
+| **Polarity** (macro-F1): majority / VADER / TF-IDF LR | 23.2 / 53.0 / 60.4 | 26.3 / 59.3 / 64.4 |
+| **Polarity**: transformer (sentence, aspect) pair | **70.9** [66.3, 75.4] | **75.9** [72.1, 79.5] |
+| **End-to-end** (F1): feature LR → TF-IDF LR pipeline | 40.8 | 57.2 |
+| **End-to-end**: joint transformer | **56.7** [52.3, 61.1] | see tables |
 
-Transformer results, ablations and significance tests: see [`results/tables.md`](results/tables.md).
-Error analysis: [`results/error_analysis/`](results/error_analysis/).
+Every transformer gain over the best baseline is significant (paired bootstrap, p < 0.001).
+Full tables with ablations, seeds and significance tests: [`results/tables.md`](results/tables.md).
+
+Error analysis ([`results/error_analysis/`](results/error_analysis/)): on laptops, 155 polarity errors out of
+638 aspects; 31.6% sit on the neutral boundary, 21.9% involve a negation, 16.8% occur in sentences mixing
+opinions. 42% of extraction errors are boundary errors (e.g. "battery" instead of "battery life"), and part of
+the "false positives" are plausible aspects the annotators did not mark ("charging", "presses").
+
+The reasoning behind every design decision: [`docs/DESIGN_CHOICES.md`](docs/DESIGN_CHOICES.md).
 
 ## Demo
 
@@ -152,8 +163,12 @@ absa-semeval2014/
 │   └── inference.py         ABSAPipeline, occlusion explanations, aggregation
 ├── scripts/                 run_baselines, run_experiments, make_tables, error_analysis
 ├── notebooks/               exploration, analysis, colab_train
-├── configs/config.yaml
-├── tests/test_model.py
+├── configs/config.yaml       default hyperparameters (every key can be overridden)
+├── docs/DESIGN_CHOICES.md    why each decision was made
+├── report/                   report outline and video script
+├── tests/test_model.py       21 offline unit tests
+├── .github/workflows/        CI: ruff + pytest on every push
+├── pyproject.toml            lint and test configuration
 ├── results/                 metrics, predictions, tables, error analysis
 ├── app.py                   Streamlit demo
 ├── Dockerfile

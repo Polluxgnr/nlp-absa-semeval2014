@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from models.utils import read_jsonl
-from src.evaluation import macro_f1_stat, paired_bootstrap, span_f1_stat
+from src.evaluation import bootstrap_ci, macro_f1_stat, n_units, paired_bootstrap, span_f1_stat
 
 R = Path("results")
 
@@ -37,25 +37,39 @@ def fmt(x: float | None, ci=None) -> str:
     return s + (f" [{100 * ci[0]:.1f}, {100 * ci[1]:.1f}]" if ci else "")
 
 
+def atsc_stat(rows: list[dict]):
+    """Sentence-level bootstrap statistic for macro-F1 from a prediction file (see macro_f1_stat)."""
+    ids = [r["id"] for r in rows]
+    return macro_f1_stat([r["gold"] for r in rows], [r["pred"] for r in rows], ids), n_units(ids)
+
+
+def atsc_ci(rows: list[dict]) -> tuple[float, float]:
+    """95% CI of macro-F1, resampling sentences. Recomputed here so all systems share one method."""
+    stat, n = atsc_stat(rows)
+    return bootstrap_ci(stat, n)
+
+
 def p_str(p: float) -> str:
     return "<0.001" if p < 0.001 else f"{p:.3f}"
 
 
 def main(tag: str) -> str:
     base = json.loads((R / "baselines.json").read_text())
-    md, summary = [f"# Results ({tag})\n", "Scores in %, 95% bootstrap CI in brackets. Test sets of SemEval-2014 Task 4.\n"], {}
+    md, summary = [f"# Results ({tag})\n", "Scores in %, 95% bootstrap CI in brackets (1,000 resamples of test sentences). Test sets of SemEval-2014 Task 4.\n"], {}
 
     # ---------------------------------------------------------------- ATSC
     md.append("## Aspect polarity (gold aspects): macro-F1 / accuracy\n")
     md.append("| System | Laptops macro-F1 | Laptops acc | Restaurants macro-F1 | Restaurants acc |\n|---|---|---|---|---|")
     for name, label in [("majority", "Majority class"), ("vader", "VADER on aspect window"), ("tfidf_lr", "TF-IDF + LR")]:
-        l, r = base["laptops"][f"atsc/{name}"], base["restaurants"][f"atsc/{name}"]
-        md.append(f"| {label} | {fmt(l['macro_f1'], l['macro_f1_ci'])} | {fmt(l['accuracy'])} | "
-                  f"{fmt(r['macro_f1'], r['macro_f1_ci'])} | {fmt(r['accuracy'])} |")
+        lap, rest = base["laptops"][f"atsc/{name}"], base["restaurants"][f"atsc/{name}"]
+        ci_l = atsc_ci(read_jsonl(R / "predictions" / f"atsc_{name}_laptops.jsonl"))
+        ci_r = atsc_ci(read_jsonl(R / "predictions" / f"atsc_{name}_restaurants.jsonl"))
+        md.append(f"| {label} | {fmt(lap['macro_f1'], ci_l)} | {fmt(lap['accuracy'])} | "
+                  f"{fmt(rest['macro_f1'], ci_r)} | {fmt(rest['accuracy'])} |")
     cells = []
     for d in ("laptops", "restaurants"):
         run = load_run(tag, f"atsc_{d}_pair")
-        cells += [fmt(run[0]["macro_f1"], run[0]["macro_f1_ci"]), fmt(run[0]["accuracy"])] if run else ["–", "–"]
+        cells += [fmt(run[0]["macro_f1"], atsc_ci(run[1])), fmt(run[0]["accuracy"])] if run else ["–", "–"]
     md.append(f"| **{tag} (sentence, aspect) pair** | " + " | ".join(cells) + " |")
     for d in ("laptops", "restaurants"):
         j = load_run(tag, f"joint_{d}")
@@ -71,9 +85,8 @@ def main(tag: str) -> str:
         if not run:
             continue
         b = read_jsonl(R / "predictions" / f"atsc_tfidf_lr_{d}.jsonl")
-        gold = [x["gold"] for x in run[1]]
-        test = paired_bootstrap(macro_f1_stat(gold, [x["pred"] for x in run[1]]),
-                                macro_f1_stat(gold, [x["pred"] for x in b]), len(gold))
+        (stat_a, n), (stat_b, _) = atsc_stat(run[1]), atsc_stat(b)  # same sentences, same order
+        test = paired_bootstrap(stat_a, stat_b, n)
         summary[f"sig_atsc_{d}"] = test
         md.append(f"- {d}: Δ = {100 * test['delta']:+.1f} points, p = {p_str(test['p_value'])}")
 
@@ -82,9 +95,8 @@ def main(tag: str) -> str:
     if main_run:
         md.append("\n## Ablations (laptops, aspect polarity)\n")
         md.append("| Variant | macro-F1 | accuracy | Δ macro-F1 vs main | p (main better) |\n|---|---|---|---|---|")
-        gold = [x["gold"] for x in main_run[1]]
-        main_stat = macro_f1_stat(gold, [x["pred"] for x in main_run[1]])
-        md.append(f"| Main: (sentence, aspect) pair, CLS pooling | {fmt(main_run[0]['macro_f1'], main_run[0]['macro_f1_ci'])} | "
+        main_stat, n = atsc_stat(main_run[1])
+        md.append(f"| Main: (sentence, aspect) pair, CLS pooling | {fmt(main_run[0]['macro_f1'], atsc_ci(main_run[1]))} | "
                   f"{fmt(main_run[0]['accuracy'])} | – | – |")
         labels = {"sentence_only": "No aspect given (sentence only)", "marker": "Aspect marked inline <t>…</t>",
                   "span_pool": "Span pooling instead of CLS", "frozen": "Frozen encoder (heads only)",
@@ -94,9 +106,9 @@ def main(tag: str) -> str:
             run = load_run(tag, f"abl_atsc_laptops_{key}")
             if not run:
                 continue
-            t = paired_bootstrap(main_stat, macro_f1_stat(gold, [x["pred"] for x in run[1]]), len(gold))
+            t = paired_bootstrap(main_stat, atsc_stat(run[1])[0], n)
             summary[f"ablation_{key}"] = {"macro_f1": run[0]["macro_f1"], **t}
-            md.append(f"| {label} | {fmt(run[0]['macro_f1'], run[0]['macro_f1_ci'])} | {fmt(run[0]['accuracy'])} | "
+            md.append(f"| {label} | {fmt(run[0]['macro_f1'], atsc_ci(run[1]))} | {fmt(run[0]['accuracy'])} | "
                       f"{-100 * t['delta']:+.1f} | {p_str(t['p_value'])} |")
         seeds = [load_run(tag, n) for n in ("atsc_laptops_pair", "atsc_laptops_pair_seed1", "atsc_laptops_pair_seed2")]
         f1s = [s[0]["macro_f1"] for s in seeds if s]
@@ -109,9 +121,9 @@ def main(tag: str) -> str:
     md.append("\n## Aspect term extraction: exact-match F1 (precision / recall)\n")
     md.append("| System | Laptops F1 | Laptops P / R | Restaurants F1 | Restaurants P / R |\n|---|---|---|---|---|")
     for name, label in [("lexicon", "Lexicon of training terms"), ("feature_lr", "Feature-based token LR")]:
-        l, r = base["laptops"][f"ate/{name}"], base["restaurants"][f"ate/{name}"]
-        md.append(f"| {label} | {fmt(l['f1'], l['f1_ci'])} | {fmt(l['precision'])} / {fmt(l['recall'])} | "
-                  f"{fmt(r['f1'], r['f1_ci'])} | {fmt(r['precision'])} / {fmt(r['recall'])} |")
+        lap, rest = base["laptops"][f"ate/{name}"], base["restaurants"][f"ate/{name}"]
+        md.append(f"| {label} | {fmt(lap['f1'], lap['f1_ci'])} | {fmt(lap['precision'])} / {fmt(lap['recall'])} | "
+                  f"{fmt(rest['f1'], rest['f1_ci'])} | {fmt(rest['precision'])} / {fmt(rest['recall'])} |")
     for prefix, label in [("ate", f"{tag} BIO tagger"), ("joint", f"{tag} joint model (tagging head)")]:
         cells = []
         for d in ("laptops", "restaurants"):
@@ -134,8 +146,8 @@ def main(tag: str) -> str:
     # ------------------------------------------------------------------- E2E
     md.append("\n## End-to-end (aspect span + polarity both correct): F1\n")
     md.append("| System | Laptops | Restaurants |\n|---|---|---|")
-    l, r = base["laptops"]["e2e/feature_lr+tfidf_lr"], base["restaurants"]["e2e/feature_lr+tfidf_lr"]
-    md.append(f"| Pipeline baseline (feature LR → TF-IDF LR) | {fmt(l['f1'], l['f1_ci'])} | {fmt(r['f1'], r['f1_ci'])} |")
+    lap, rest = base["laptops"]["e2e/feature_lr+tfidf_lr"], base["restaurants"]["e2e/feature_lr+tfidf_lr"]
+    md.append(f"| Pipeline baseline (feature LR → TF-IDF LR) | {fmt(lap['f1'], lap['f1_ci'])} | {fmt(rest['f1'], rest['f1_ci'])} |")
     cells = []
     for d in ("laptops", "restaurants"):
         run = load_run(tag, f"joint_{d}")

@@ -106,5 +106,6 @@
       "anecdotes/miscellaneous": 234,
       "price": 83
     }
-  }
+  },
+  "offset_checks": "all offsets matched the text"
 }

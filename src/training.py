@@ -27,11 +27,26 @@ import torch
 import yaml
 from torch import nn
 
-from models.advanced import (AspectClassifier, JointABSA, TokenTagger, count_parameters, decode_tags,
-                             encode_aspects, encode_tagging, load_tokenizer)
-from models.utils import BIO2ID, POL2ID, POLARITIES, set_seed, write_jsonl
-from src.evaluation import (ate_metrics, atsc_metrics, bootstrap_ci, e2e_metrics, macro_f1_stat,
-                            span_f1_stat)
+from models.advanced import (
+    AspectClassifier,
+    JointABSA,
+    TokenTagger,
+    count_parameters,
+    decode_tags,
+    encode_aspects,
+    encode_tagging,
+    load_tokenizer,
+)
+from models.utils import POL2ID, POLARITIES, set_seed, write_jsonl
+from src.evaluation import (
+    ate_metrics,
+    atsc_metrics,
+    bootstrap_ci,
+    e2e_metrics,
+    macro_f1_stat,
+    n_units,
+    span_f1_stat,
+)
 from src.preprocessing import CATEGORIES, ate_data, atsc_data, e2e_gold, load_split
 
 ACSA_LABELS = ["none"] + POLARITIES
@@ -54,14 +69,22 @@ def device_of(cfg: dict) -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-def batches(n: int, size: int, shuffle: bool, rng: np.random.Generator):
+def batches(n: int, size: int, shuffle: bool = False, rng: np.random.Generator | None = None):
+    """Yield index arrays of ``size`` (shuffled with ``rng`` during training, in order otherwise)."""
     idx = rng.permutation(n) if shuffle else np.arange(n)
     for i in range(0, n, size):
         yield idx[i:i + size]
 
 
 def make_optimizer(model: nn.Module, cfg: dict, total_steps: int):
-    """AdamW with linear warmup then linear decay; a separate (higher) LR for new heads."""
+    """AdamW with linear warmup then linear decay; a separate (higher) LR for new heads.
+
+    * AdamW: Adam with decoupled weight decay, the standard optimiser for fine-tuning transformers.
+    * Two learning rates: the encoder is already pretrained and needs small steps to avoid
+      forgetting; the heads start from random weights and need larger ones to learn quickly.
+    * Warmup: the first updates come from a random head and produce large gradients; ramping
+      the LR up over 10% of the steps keeps them from damaging the pretrained weights.
+    """
     enc = [p for n, p in model.named_parameters() if n.startswith("encoder.") and p.requires_grad]
     head = [p for n, p in model.named_parameters() if not n.startswith("encoder.") and p.requires_grad]
     groups = [{"params": head, "lr": cfg.get("head_lr", cfg["lr"] * 10)}]
@@ -93,7 +116,7 @@ def _pair_data(cfg: dict, split: str):
     rows = _limit(cfg, [r for d in domains for r in load_split(d, split)])
     if cfg["task"] == "atsc":
         X, y, meta = atsc_data(rows)
-        return X, [POL2ID[l] for l in y], None, meta
+        return X, [POL2ID[label] for label in y], None, meta
     X, y, second, meta = [], [], [], []
     for r in rows:  # acsa: one example per (sentence, category)
         gold = {c["category"]: c["polarity"] for c in r["categories"]}
@@ -127,7 +150,7 @@ def run_pair_task(cfg: dict) -> dict:
         model.eval()
         probs = []
         with torch.no_grad():
-            for idx in batches(len(X), cfg.get("eval_batch_size", 64), False, None):
+            for idx in batches(len(X), cfg.get("eval_batch_size", 64)):
                 enc = encode_aspects(tok, [X[i] for i in idx], mode=mode, max_len=cfg["max_len"],
                                      second=[second[i] for i in idx] if second else None)
                 probs.append(torch.softmax(model(to_device(enc, device)), -1).cpu().numpy())
@@ -142,6 +165,8 @@ def run_pair_task(cfg: dict) -> dict:
 
     X, y, second, _ = data["train"]
     weights = None
+    # Optional inverse-frequency weights (ablation): neutral is rare, weighting it up trades
+    # some accuracy on positive for recall on the minority classes.
     if cfg.get("class_weights"):
         counts = np.bincount(y, minlength=len(labels)) + 1
         weights = torch.tensor(len(y) / (len(labels) * counts), dtype=torch.float, device=device)
@@ -156,7 +181,8 @@ def run_pair_task(cfg: dict) -> dict:
     gold_l, pred_l = [labels[i] for i in y_te], [labels[i] for i in pred]
     if cfg["task"] == "atsc":
         metrics = atsc_metrics(gold_l, pred_l)
-        metrics["macro_f1_ci"] = bootstrap_ci(macro_f1_stat(gold_l, pred_l), len(gold_l))
+        ids = [m["id"] for m in meta]  # resample sentences, not aspects (see macro_f1_stat)
+        metrics["macro_f1_ci"] = bootstrap_ci(macro_f1_stat(gold_l, pred_l, ids), n_units(ids))
     else:
         metrics = _acsa_scores(y_te, pred)
     metrics.update(best)
@@ -189,13 +215,16 @@ def run_tagging_task(cfg: dict) -> dict:
     domains = cfg.get("train_domains", [cfg["domain"]])
     train = _limit(cfg, [r for d in domains for r in load_split(d, "train")])
     dev, test = _limit(cfg, load_split(cfg["domain"], "dev")), _limit(cfg, load_split(cfg["domain"], "test"))
+    # Weight of the tagging loss in the joint model; 0.5 treats both tasks as equally important,
+    # and the lambda ablation (0.8) tests whether extraction should dominate.
     lam = cfg.get("tag_loss_weight", 0.5)
     tag_loss = nn.CrossEntropyLoss(ignore_index=-100)
     pol_loss = nn.CrossEntropyLoss(ignore_index=-100)
 
-    def encode(rows: list[dict], with_labels: bool = True):
+    def encode(rows: list[dict]):
+        """Tensors + BIO labels, and for the joint model the aspect masks and polarity labels."""
         texts, spans = ate_data(rows)
-        enc = to_device(encode_tagging(tok, texts, spans if with_labels else None, cfg["max_len"]), device)
+        enc = to_device(encode_tagging(tok, texts, spans, cfg["max_len"]), device)
         if not joint:
             return enc, None, None
         return enc, *_aspect_masks(enc, rows, device)
@@ -205,6 +234,8 @@ def run_tagging_task(cfg: dict) -> dict:
         if not joint:
             logits = model(enc)
             return tag_loss(logits.reshape(-1, 3), enc.labels.reshape(-1))
+        # Teacher forcing: the polarity head is trained on gold spans, so early on it does not
+        # learn from the tagger's mistakes; at test time it receives the predicted spans.
         tag_logits, pol_logits = model(enc.input_ids, enc.attention_mask, masks)
         loss = lam * tag_loss(tag_logits.reshape(-1, 3), enc.labels.reshape(-1))
         if pols is not None and (pols != -100).any():
@@ -215,7 +246,7 @@ def run_tagging_task(cfg: dict) -> dict:
         model.eval()
         spans_out, triples_out, probs_out = [], [], []
         with torch.no_grad():
-            for idx in batches(len(rows), cfg.get("eval_batch_size", 64), False, None):
+            for idx in batches(len(rows), cfg.get("eval_batch_size", 64)):
                 chunk = [rows[i] for i in idx]
                 enc = to_device(encode_tagging(tok, [r["text"] for r in chunk], None, cfg["max_len"]), device)
                 tag_logits = model(enc) if not joint else model(enc.input_ids, enc.attention_mask)[0]
@@ -243,7 +274,7 @@ def run_tagging_task(cfg: dict) -> dict:
             return e2e_metrics(e2e_gold(dev), triples)["f1"]
         return ate_metrics(ate_data(dev)[1], spans)["f1"]
 
-    best = _fit(cfg, model, len(train), lambda idx: idx, step_loss, dev_score, raw_loss=True)
+    best = _fit(cfg, model, len(train), lambda idx: idx, step_loss, dev_score)
     spans, triples, probs = predict(test)
     gold_spans = ate_data(test)[1]
     metrics = {f"ate_{k}": v for k, v in ate_metrics(gold_spans, spans).items()}
@@ -282,7 +313,7 @@ def _joint_atsc_on_gold(model, tok, rows, cfg, device) -> dict:
     model.eval()
     gold, pred = [], []
     with torch.no_grad():
-        for idx in batches(len(rows), cfg.get("eval_batch_size", 64), False, None):
+        for idx in batches(len(rows), cfg.get("eval_batch_size", 64)):
             chunk = [rows[i] for i in idx]
             enc = to_device(encode_tagging(tok, [r["text"] for r in chunk], None, cfg["max_len"]), device)
             masks, pols = _aspect_masks(enc, chunk, device)
@@ -297,7 +328,7 @@ def _joint_atsc_on_gold(model, tok, rows, cfg, device) -> dict:
 
 
 # --------------------------------------------------------------------- training
-def _fit(cfg: dict, model: nn.Module, n_train: int, make_batch, loss_of, dev_score, raw_loss: bool = False) -> dict:
+def _fit(cfg: dict, model: nn.Module, n_train: int, make_batch, loss_of, dev_score) -> dict:
     """Generic loop: AdamW + warmup, gradient clipping, keep the best dev epoch in memory."""
     rng = np.random.default_rng(cfg["seed"])
     bs, epochs = cfg["batch_size"], cfg["epochs"]
@@ -314,6 +345,7 @@ def _fit(cfg: dict, model: nn.Module, n_train: int, make_batch, loss_of, dev_sco
             loss = loss_of(make_batch(idx))
             opt.zero_grad()
             loss.backward()
+            # Clipping caps rare exploding gradients (long sentences, early steps) at norm 1.0.
             nn.utils.clip_grad_norm_(model.parameters(), cfg.get("max_grad_norm", 1.0))
             opt.step()
             sched.step()
@@ -321,6 +353,8 @@ def _fit(cfg: dict, model: nn.Module, n_train: int, make_batch, loss_of, dev_sco
         dev = dev_score()
         history.append({"epoch": epoch, "train_loss": round(total / max(n, 1), 4), "dev": round(dev, 4)})
         print(f"epoch {epoch}: loss {total / max(n, 1):.4f}  dev {dev:.4f}", flush=True)
+        # Early stopping on the dev metric (not the loss): the loss can keep falling while
+        # macro-F1 gets worse, and the test set is never used to choose the epoch.
         if dev > best["best_dev"]:
             best = {"best_dev": dev, "best_epoch": epoch}
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}

@@ -33,6 +33,9 @@ FILES = {
 CATEGORIES = ["food", "service", "price", "ambience", "anecdotes/miscellaneous"]
 
 
+REPAIRED: Counter = Counter()  # offsets fixed per file, reported in stats.json
+
+
 def parse_xml(path: Path, domain: str) -> list[dict]:
     """Parse one SemEval XML file. Aspect offsets are checked against the text."""
     rows: list[dict] = []
@@ -44,8 +47,10 @@ def parse_xml(path: Path, domain: str) -> list[dict]:
             if text[s:e] != term:  # repair the rare off-by-n offsets
                 found = text.find(term)
                 if found < 0:
+                    REPAIRED[f"{path.name}:dropped"] += 1
                     continue
                 s, e = found, found + len(term)
+                REPAIRED[f"{path.name}:repaired"] += 1
             aspects.append({"term": term, "from": s, "to": e, "polarity": a.get("polarity")})
         cats = [{"category": c.get("category"), "polarity": c.get("polarity")}
                 for c in sent.iter("aspectCategory")]
@@ -128,6 +133,7 @@ def main(dev_ratio: float = 0.1, seed: int = 42) -> dict:
             all_stats[f"{domain}_{split}"] = stats(rows)
     import json
 
+    all_stats["offset_checks"] = dict(REPAIRED) or "all offsets matched the text"
     (OUT / "stats.json").write_text(json.dumps(all_stats, indent=2), encoding="utf-8")
     return all_stats
 

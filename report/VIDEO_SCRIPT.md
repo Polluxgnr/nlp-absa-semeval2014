@@ -1,100 +1,227 @@
-# Script vidéo · 10 minutes · 1 personne
+# Script de la vidéo · 10 minutes
 
-Projet individuel (le sujet dit « personnal project », équipe seulement si le prof l'accepte).
-Chaque partie : **À l'écran** = ce qu'on montre, **À dire** = l'idée, à reformuler avec tes mots.
-Règle : chaque choix est suivi de sa raison. Pas d'intro, pas de remplissage.
+Ce script est écrit comme on parle, avec des phrases simples. Ne le lis pas mot à mot : lis-le deux
+ou trois fois, puis dis-le avec tes mots. Le prof pose des questions après, il faut que tu puisses
+expliquer chaque phrase.
 
-Les valeurs `[tables.md]` viennent de `results/tables.md` (`python -m scripts.make_tables`) : à remplir avant d'enregistrer.
+- 🎬 = ce qu'on montre à l'écran
+- 🗣️ = ce qu'on dit
+- ⏱️ = le temps à viser
 
-**Avant d'enregistrer** : `streamlit run app.py` lancé (domaine laptops, système transformer déjà chargé),
-onglets ouverts sur `results/tables.md`, `results/error_analysis/.../summary.md`, `models/advanced.py`,
-`notebooks/analysis.ipynb`. Zoom navigateur 125 %. Enregistrement : OBS ou `Win + Alt + R`.
+Les seules valeurs à compléter sont celles des ablations, marquées `[…]` : elles sont dans
+`results/tables.md` quand toutes les expériences sont finies.
 
----
+### Avant d'enregistrer
 
-## 1. Le problème · 0:00 – 0:45
-
-**À l'écran** : la démo, avec l'avis *« The battery life is amazing but the screen is too dim and support never answered. »*
-
-**À dire**
-- « Cet avis est positif sur la batterie, négatif sur l'écran et sur le support. Un score global ne sert à rien. »
-- « Objectif : trouver chaque aspect cité et l'opinion sur chacun. C'est l'ABSA, sur le benchmark SemEval-2014, avis laptops et restaurants. »
-
-## 2. Données et métrique · 0:45 – 2:00
-
-**À l'écran** : tableau « Dataset » du README.
-
-**À dire**
-- « Trois sous-tâches : extraire les aspects, classer leur polarité, puis les deux ensemble. »
-- « Environ 3 000 phrases d'entraînement par domaine. Les classes sont déséquilibrées : 53 % des aspects laptops du test sont positifs. Donc je prends le **macro-F1**, qui pèse chaque classe pareil ; l'accuracy récompenserait un modèle qui dit toujours "positif". »
-- « Je découpe 10 % du train en **dev** pour choisir les hyperparamètres et l'epoch. Le **test n'est utilisé qu'une fois**, à la fin, sinon les scores sont optimistes. »
-- « Je vérifie que chaque offset de caractères correspond bien au terme, et je retire la classe `conflict` de la polarité, comme la littérature, pour comparer. »
-
-## 3. Méthode · 2:00 – 4:30
-
-**À l'écran** : tableau « Model Architecture » du README, puis `models/advanced.py` sur `encode_aspects` et `JointABSA`.
-
-**À dire**
-- « **Baselines d'abord**, pour savoir ce qu'un modèle simple fait déjà : lexique des aspects du train, tagger par régression logistique, VADER, et TF-IDF + régression logistique. Si un transformer ne bat pas TF-IDF, il ne sert à rien. »
-- « **Extraction** : étiquetage B-I-O. Le piège, c'est que le tokenizer coupe les mots en sous-tokens. J'utilise les *offsets* du tokenizer pour aligner les étiquettes, puis je recolle les prédictions aux mots entiers. »
-- « **Polarité** : entrée en paire, `[CLS] phrase [SEP] aspect [SEP]`. Raison : une même phrase contient des aspects d'avis opposés, il faut dire au modèle *lequel* juger. »
-- « **Modèle principal, joint** : un seul encodeur, deux têtes. Une tête tague les aspects, l'autre fait la moyenne des états cachés du segment de l'aspect et prédit sa polarité. Perte = λ × étiquetage + (1 − λ) × polarité. Un seul passage pour toute la tâche, et les deux tâches partagent ce qu'elles apprennent. »
-- « **Aspects implicites** : "on a attendu une heure" critique le service sans le nommer. Un modèle de catégories prédit food, service, price, ambience. »
-- « **Entraînement** : AdamW, warmup linéaire, learning rate plus fort pour les têtes neuves que pour l'encodeur pré-entraîné, gradient clipping, et je garde la meilleure epoch sur le dev. Seeds fixées, tout est dans un YAML : n'importe quel run se relance en une commande. »
-
-## 4. Résultats · 4:30 – 6:00
-
-**À l'écran** : `results/tables.md`, tableau par tableau.
-
-**À dire**
-- « Polarité laptops : TF-IDF fait 60,4 de macro-F1, le transformer **70,9**, intervalle de confiance à 95 % de 67,1 à 74,5. »
-- « Un écart ne suffit pas. Je fais un **bootstrap apparié** : on rééchantillonne les mêmes exemples pour les deux systèmes, et on compte combien de fois le transformer perd. p = `[tables.md]`, donc l'écart est significatif. »
-- « Extraction laptops : 57,8 de F1 pour la baseline, `[tables.md]` pour le transformer, surtout grâce au rappel sur les termes jamais vus en train. »
-- « Bout en bout, aspect et polarité justes : 40,8 pour le pipeline baseline, `[tables.md]` pour le modèle joint. »
-- « Sur 3 seeds : `[tables.md]` ± `[tables.md]`. Tout écart plus petit que ça, je ne l'interprète pas. »
-
-## 5. Ablations · 6:00 – 7:00
-
-**À l'écran** : tableau « Ablations ».
-
-**À dire** (une variable changée à la fois, tout le reste identique)
-- « Sans l'aspect en entrée : `[tables.md]` points. Preuve que dire au modèle quel aspect juger est indispensable. »
-- « Encodeur gelé : `[tables.md]`. Le gain vient du fine-tuning, pas juste des représentations pré-entraînées. »
-- « Entraîné sur restaurants, testé sur laptops : `[tables.md]`. Le changement de domaine coûte cher. »
-- « Marqueur dans la phrase, ou moyenne du segment au lieu de CLS : `[tables.md]`, donc écart `[significatif / non significatif]`. »
-
-## 6. Analyse d'erreurs · 7:00 – 8:15
-
-**À l'écran** : `summary.md` (tableau des catégories), puis la matrice de confusion dans `analysis.ipynb`, puis 2 lignes de `atsc_errors.csv`.
-
-**À dire**
-- « J'ai classé **toutes** les erreurs du test, `[n]` sur laptops, avec des règles : négation, contraste, comparatif, polarités mélangées, frontière du neutre, opinion implicite, aspect jamais vu. »
-- « Première cause : le **neutre**, `[part]` des erreurs. Exemple : *"It came with Windows 8 installed"* : c'est une simple mention, le modèle y voit une opinion. »
-- « Deuxième : **négation et contraste**. Dans *"not the cheapest, but…"*, le "but" fait passer l'opinion d'un aspect à l'autre. » Lire un exemple : aspect, vérité, prédiction, pourquoi.
-- « En extraction, l'erreur principale, ce sont les frontières des termes de plusieurs mots. »
-- « Ce qui en découle : augmenter les données avec des négations, et une couche CRF pour les frontières. »
-
-## 7. Démo · 8:15 – 9:45
-
-**À faire, dans l'ordre**
-1. Laptops, l'avis du début → **Analyse** : aspects colorés, confiance, temps d'inférence, taille du modèle (barre latérale).
-2. « Why this polarity? » sur *screen* : « J'enlève chaque mot et je mesure la chute de probabilité. "dim" pousse vers négatif : on voit ce que le modèle utilise vraiment. »
-3. Restaurants : *« The food was delicious but the waiter was rude and we waited an hour. »* → aspects + catégorie implicite *service*.
-4. Onglet **Analyse many reviews** → tableau de bord des aspects les plus cités, export CSV.
-5. Bouton Analyse avec champ vide → message d'erreur clair.
-
-## 8. Conclusion · 9:45 – 10:00
-
-**À dire**
-- « Le transformer bat significativement les baselines sur les trois tâches, dire au modèle quel aspect juger est indispensable, et les erreurs restantes sont le neutre, la négation et le contraste. Tout se reproduit depuis le repo : configs, tests, Docker. »
+1. Lancer la démo : `streamlit run app.py`, choisir **laptops** et **transformer**, cliquer une fois sur Analyse
+   pour que le modèle soit chargé.
+2. Ouvrir dans des onglets : le repo GitHub, `results/tables.md`, `results/error_analysis/electra-small/atsc_laptops_pair/summary.md`,
+   `models/advanced.py`, `docs/DESIGN_CHOICES.md`.
+3. Zoom du navigateur à 125 %, notifications coupées.
+4. Enregistrer avec OBS ou `Win + Alt + R`.
 
 ---
 
-## Questions probables du prof (réponse en une phrase)
+## 1. Le problème (⏱️ 0:00 → 0:50)
 
-- Pourquoi macro-F1 ? → classes déséquilibrées, chaque classe compte pareil.
-- Pourquoi un dev séparé ? → choisir l'epoch sans regarder le test.
-- Que teste le bootstrap apparié ? → la probabilité que le gain disparaisse si on rééchantillonne les mêmes exemples.
-- Comment passe-t-on des sous-tokens aux mots ? → offsets du tokenizer, puis extension aux limites du mot (`decode_tags`).
-- Pourquoi les spans de référence pendant l'entraînement du modèle joint ? → la tête de polarité apprend sur des aspects corrects ; au test elle reçoit les spans prédits.
-- Limites de l'occlusion ? → une passe par mot (coûteux), et les mots corrélés se compensent.
+🎬 La démo. Dans la zone de texte : *« The battery life is amazing but the screen is too dim and support never answered. »* Ne pas encore cliquer.
+
+🗣️
+> Bonjour, je vais vous présenter mon projet d'analyse de sentiment par aspect.
+>
+> Regardez cet avis. Est-ce qu'il est positif ou négatif ? En fait, les deux. Le client adore la batterie,
+> il n'aime pas l'écran, et il est fâché contre le support. Si on donne une seule note à tout l'avis, on
+> perd exactement l'information utile pour l'entreprise.
+>
+> Mon système fait donc deux choses : il trouve les aspects dont parle l'avis, ici « battery life »,
+> « screen » et « support », et il donne l'opinion sur chacun.
+
+🎬 Cliquer sur **Analyse**. Les aspects s'affichent en couleur.
+
+> Voilà le résultat. Je vais vous montrer comment je l'ai construit, comment je l'ai évalué, et où il se trompe encore.
+
+## 2. Les données (⏱️ 0:50 → 2:00)
+
+🎬 Le README, section **Dataset**, le tableau.
+
+🗣️
+> J'utilise le benchmark SemEval 2014, tâche 4. Ce sont des avis en anglais sur des ordinateurs portables
+> et sur des restaurants. Chaque aspect est annoté avec sa position exacte dans la phrase et sa polarité :
+> positive, négative ou neutre.
+>
+> On a environ 3 000 phrases d'entraînement par domaine. J'ai pris les deux domaines pour vérifier que
+> mes conclusions tiennent sur les deux, et pour mesurer ce qui se passe quand on change de domaine.
+>
+> J'ai fait trois choix importants dès le départ.
+>
+> Premièrement, j'ai réservé 10 % de l'entraînement comme jeu de validation. C'est lui qui me sert à
+> choisir les réglages. Le jeu de test, je ne le regarde qu'une seule fois, à la fin. Sinon, je
+> choisirais sans le vouloir ce qui marche sur le test, et mes scores seraient trop optimistes.
+>
+> Deuxièmement, j'ai vérifié que chaque position annotée correspond bien au mot dans le texte. Ici tout
+> correspondait, mais une erreur à ce niveau aurait donné de fausses étiquettes sans qu'on le voie.
+>
+> Troisièmement, la métrique. Plus de la moitié des aspects sont positifs. Un modèle qui répond toujours
+> « positif » a donc plus de 50 % d'accuracy, mais il ne sert à rien. C'est pour ça que j'utilise le
+> **macro-F1** : il donne le même poids aux trois classes, donc le modèle doit aussi réussir le négatif et le neutre.
+
+## 3. La méthode (⏱️ 2:00 → 4:30)
+
+🎬 Le README, section **Model Architecture**.
+
+🗣️
+> J'ai commencé simple, avec des baselines. Pour trouver les aspects : une liste des aspects vus à
+> l'entraînement, et un classifieur par régression logistique sur les mots voisins. Pour la polarité :
+> VADER, un dictionnaire de mots positifs et négatifs appliqué autour de l'aspect, et un TF-IDF avec
+> régression logistique. Ces baselines sont importantes : si un gros modèle ne fait pas mieux qu'elles,
+> il ne vaut pas son coût.
+
+🎬 Ouvrir `models/advanced.py` sur la fonction `encode_tagging`.
+
+> Ensuite les transformers. Pour trouver les aspects, je classe chaque token : début d'aspect, intérieur
+> d'aspect, ou rien. C'est l'étiquetage B-I-O.
+>
+> La difficulté ici, c'est que le tokenizer coupe les mots en morceaux. « touchpad » peut devenir « touch »
+> et « pad ». J'utilise donc les positions en caractères que donne le tokenizer pour mettre la bonne
+> étiquette sur chaque morceau. Et à la sortie, je recolle les morceaux pour retrouver des mots entiers.
+
+🎬 Descendre à `encode_aspects`.
+
+> Pour la polarité, je donne au modèle deux choses : la phrase, et l'aspect à juger. Pourquoi ? Parce que
+> dans « great battery but dim screen », la même phrase contient un avis positif et un avis négatif. Il
+> faut dire au modèle **quel** aspect regarder. Je le vérifie d'ailleurs avec une ablation, juste après.
+
+🎬 Descendre à la classe `JointABSA`.
+
+> Mon modèle principal est un modèle **joint**. Il y a un seul encodeur, et deux têtes au-dessus. La
+> première trouve les aspects. La deuxième prend la moyenne des vecteurs de l'aspect et donne sa
+> polarité. On entraîne les deux en même temps, avec une perte qui additionne les deux tâches. L'avantage :
+> un seul passage dans le modèle pour faire toute la tâche, et les deux tâches apprennent ensemble.
+>
+> Pour les restaurants, j'ai aussi un modèle pour les aspects implicites. Par exemple « on a attendu une
+> heure » critique le service, sans écrire le mot « service ».
+
+🎬 Ouvrir `docs/DESIGN_CHOICES.md`, section **Training**.
+
+> Pour l'entraînement, j'ai suivi les bonnes pratiques du fine-tuning. Un learning rate faible pour
+> l'encodeur, parce qu'il est déjà pré-entraîné et qu'on ne veut pas lui faire oublier ce qu'il sait. Un
+> learning rate plus fort pour les têtes, qui partent de zéro. Un warmup au début pour éviter les gros
+> gradients. Et je garde la meilleure époque sur la validation.
+>
+> Tout est dans un fichier de configuration, avec des seeds fixées. N'importe quel résultat se relance
+> avec une seule commande. Et toutes mes justifications sont écrites dans ce document.
+
+## 4. Les résultats (⏱️ 4:30 → 6:00)
+
+🎬 `results/tables.md`, le premier tableau (polarité).
+
+🗣️
+> Voici les résultats sur le test. Pour la polarité, sur les ordinateurs, la meilleure baseline fait
+> 60,4 de macro-F1. Le transformer fait **70,9**. Sur les restaurants, on passe de 64,4 à **75,9**.
+>
+> Mais une différence de score ne suffit pas, il faut savoir si elle est réelle. Entre crochets, c'est
+> l'intervalle de confiance à 95 %. Je l'obtiens par bootstrap : je tire au hasard des phrases du test
+> mille fois et je recalcule le score. Je tire des phrases entières, pas des aspects un par un, parce que
+> les aspects d'une même phrase ne sont pas indépendants.
+>
+> Et pour comparer deux modèles, je fais un bootstrap **apparié** : les deux modèles sont évalués sur
+> exactement les mêmes phrases tirées. Ici p est inférieur à 0,001. Le gain est donc significatif.
+
+🎬 Descendre au tableau **extraction**, puis **end-to-end**.
+
+> Pour trouver les aspects, le gain est encore plus grand : de 57,8 à **82,9** de F1 sur les ordinateurs.
+> Le modèle trouve des aspects qu'il n'a jamais vus à l'entraînement : sur les 283 aspects nouveaux du
+> test, il en retrouve 193. Une liste de mots, par définition, n'en trouve aucun.
+>
+> Et sur la tâche complète, où il faut trouver l'aspect **et** sa bonne polarité, on passe de 40,8 à **56,7**.
+
+## 5. Les ablations (⏱️ 6:00 → 7:00)
+
+🎬 Le tableau **Ablations**.
+
+🗣️
+> Une ablation, c'est enlever ou changer **un seul** élément et regarder ce que ça coûte. Tout le reste ne
+> bouge pas.
+>
+> Si je ne donne pas l'aspect au modèle, seulement la phrase, je perds `[…]` points. Ça confirme qu'il faut
+> lui dire quel aspect juger.
+>
+> Si je gèle l'encodeur et que j'entraîne seulement la tête, je perds `[…]` points. Donc le gain vient vraiment
+> du fine-tuning.
+>
+> Si j'entraîne sur les restaurants et que je teste sur les ordinateurs, je perds `[…]` points. Changer de
+> domaine coûte cher, parce que le vocabulaire des aspects est différent.
+>
+> Et avec trois seeds différentes, le score varie de plus ou moins `[…]`. Donc je n'interprète pas les écarts plus petits que ça.
+
+## 6. L'analyse d'erreurs (⏱️ 7:00 → 8:30)
+
+🎬 `results/error_analysis/electra-small/atsc_laptops_pair/summary.md`, le tableau des catégories.
+
+🗣️
+> Ensuite, j'ai regardé **toutes** les erreurs du test : 155 erreurs de polarité sur 638 aspects pour les
+> ordinateurs. Je les ai classées avec des règles : négation, contraste, comparaison, phrase avec plusieurs
+> opinions, frontière du neutre, et aspect jamais vu.
+>
+> La première cause, c'est le **neutre**, presque un tiers des erreurs. Par exemple : *« This laptop has
+> only 2 USB ports »*. L'annotateur dit négatif, à cause du mot « only ». Le modèle dit neutre, parce que
+> c'est écrit comme une simple information. Ici, même un humain peut hésiter.
+>
+> La deuxième cause, c'est la **négation**, 22 % des erreurs. *« Did not enjoy the new Windows 8 »* : le
+> modèle voit « enjoy » et répond positif. Il rate le « not ». À l'inverse, dans *« They don't just look
+> good »*, il voit « don't » et répond négatif, alors que c'est un compliment.
+>
+> Troisième cause : les phrases avec **plusieurs opinions**. *« This operating system beats Windows easily »* :
+> le système est positif, Windows est négatif, et le modèle inverse les deux.
+>
+> Pour l'extraction, 42 % des erreurs sont des erreurs de **frontière** : le modèle trouve « battery » au lieu
+> de « battery life ». Et en lisant les fausses alertes, j'ai vu que certaines sont de vrais aspects que
+> les annotateurs n'ont pas marqués, comme « charging ». Une partie des erreurs vient donc des données.
+>
+> De cette analyse, je tire deux pistes concrètes : ajouter des exemples avec des négations pour
+> l'entraînement, et ajouter une couche CRF pour mieux gérer les frontières.
+
+## 7. La démo (⏱️ 8:30 → 9:40)
+
+🎬 Retour sur la démo. Faire les actions dans cet ordre.
+
+🗣️ (en faisant)
+1. > On reprend l'avis du début. Chaque aspect est coloré selon son opinion, avec la confiance du modèle.
+   > En haut, le temps de calcul, et à gauche la taille du modèle.
+2. 🎬 Dans « Why this polarity? », choisir **screen**.
+   > Ici je montre pourquoi le modèle a dit négatif pour « screen ». J'enlève chaque mot un par un et je
+   > regarde de combien la probabilité baisse. Le mot « dim » est celui qui compte le plus. C'est logique.
+3. 🎬 Passer sur **restaurants**, choisir l'exemple *« The food was delicious but the waiter was rude and we waited an hour. »*
+   > Sur les restaurants, on trouve « food » et « waiter », et en plus la catégorie implicite « service ».
+4. 🎬 Onglet **Analyse many reviews**, cliquer.
+   > Et avec plusieurs avis, on obtient un tableau de bord : les aspects les plus cités et leur opinion.
+   > C'est ce qu'une équipe produit utiliserait vraiment.
+5. 🎬 Revenir au premier onglet, vider la zone de texte, cliquer sur Analyse.
+   > Si le texte est vide, le modèle ne plante pas : il affiche un message clair.
+
+## 8. Conclusion (⏱️ 9:40 → 10:00)
+
+🎬 La page du repo GitHub.
+
+🗣️
+> Pour conclure : les transformers battent nettement les baselines sur les trois tâches, et le gain est
+> significatif. Dire au modèle quel aspect juger est indispensable. Et les erreurs restantes viennent
+> surtout du neutre, de la négation et des phrases avec plusieurs opinions.
+>
+> Tout le projet se relance depuis le repo : configuration, tests, Docker et intégration continue. Merci.
+
+---
+
+## Questions que le prof peut poser
+
+| Question | Réponse courte |
+|---|---|
+| Pourquoi le macro-F1 ? | Les classes sont déséquilibrées : l'accuracy récompenserait un modèle qui dit toujours « positif ». |
+| Pourquoi un jeu de validation ? | Pour choisir l'époque et les réglages sans regarder le test. |
+| Que fait le bootstrap apparié ? | Il compare deux modèles sur les mêmes phrases tirées au hasard, et compte combien de fois le meilleur perd. |
+| Pourquoi tirer des phrases et pas des aspects ? | Les aspects d'une même phrase partagent le contexte, ils ne sont pas indépendants. |
+| Comment passe-t-on des morceaux de mots aux mots ? | Avec les positions en caractères du tokenizer, puis on étend jusqu'aux limites du mot. |
+| Pourquoi donner les vrais aspects à la tête de polarité pendant l'entraînement ? | Au début, les aspects prédits sont faux : la tête apprendrait du bruit. Au test, elle reçoit les aspects prédits. |
+| Pourquoi le modèle joint trouve-t-il moins bien les aspects que le modèle seul (73,6 contre 82,9) ? | Probablement deux raisons : l'encodeur est partagé avec la polarité, et on choisit son époque sur la tâche complète, pas sur l'extraction. Il progressait encore à la 5e époque, donc plus d'époques aideraient. |
+| Limites de l'explication par occlusion ? | Un calcul par mot, donc c'est lent ; et si deux mots disent la même chose, enlever l'un ne change presque rien. |
+| Que feriez-vous avec plus de temps ? | Un GPU pour RoBERTa et plus d'époques, une couche CRF, des données avec des négations, et d'autres langues. |

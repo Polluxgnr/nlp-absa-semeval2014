@@ -1,1 +1,19 @@
-{}
+{
+  "joint_laptops_atsc_on_gold": 0.7013340518766688,
+  "sig_atsc_laptops": {
+    "delta": 0.10583157105807095,
+    "p_value": 0.0
+  },
+  "sig_atsc_restaurants": {
+    "delta": 0.11502737044464995,
+    "p_value": 0.0
+  },
+  "sig_ate_laptops": {
+    "delta": 0.25145229956168846,
+    "p_value": 0.0
+  },
+  "sig_ate_restaurants": {
+    "delta": 0.14028985507246383,
+    "p_value": 0.0
+  }
+}
