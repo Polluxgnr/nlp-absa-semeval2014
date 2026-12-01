@@ -1,0 +1,13 @@
+{
+  "accuracy": 0.8107142857142857,
+  "macro_f1": 0.7039624422666068,
+  "macro_f1_ci": [
+    0.6643993659358637,
+    0.7404769217262249
+  ],
+  "unparsed_answers": 0,
+  "seconds": 8.2,
+  "ms_per_example": 7.3,
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "shots": 3
+}

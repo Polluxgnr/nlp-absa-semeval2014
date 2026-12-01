@@ -14,15 +14,15 @@ h3 { font-size: 10.8pt; margin: 9pt 0 3pt; }
 p { margin: 0 0 6pt; text-align: justify; hyphens: auto; }
 .abstract { margin: 0 8mm 10pt; font-size: 9.6pt; }
 .abstract b { font-variant: small-caps; }
-table { border-collapse: collapse; margin: 6pt auto 4pt; font-size: 8.6pt; }
+table { border-collapse: collapse; margin: 6pt auto 4pt; font-size: 8.6pt; page-break-inside: avoid; }
 th, td { padding: 2.2pt 6pt; border-bottom: 0.4pt solid #bbb; text-align: left; }
 th { border-top: 0.9pt solid #000; border-bottom: 0.6pt solid #000; }
 tr:last-child td { border-bottom: 0.9pt solid #000; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.g { font-style: italic; color: #333; }
 .cap { font-size: 8.6pt; text-align: center; color: #333; margin: 2pt 6mm 9pt; }
 figure { margin: 6pt 0; text-align: center; page-break-inside: avoid; }
 figure img { max-width: 100%; }
-.small { font-size: 8.8pt; }
 ul, ol { margin: 0 0 6pt 16pt; padding: 0; }
 li { margin: 1pt 0; }
 code { font-family: Consolas, monospace; font-size: 8.8pt; }
@@ -40,73 +40,69 @@ code { font-family: Consolas, monospace; font-size: 8.8pt; }
 
 <div class="abstract"><p><b>Abstract.</b> A single sentiment score per review hides what customers think about each
 product feature. We build a complete aspect-based sentiment analysis (ABSA) system on the SemEval-2014 Task 4 laptop and
-restaurant reviews, covering aspect extraction, aspect polarity, the end-to-end task and implicit aspect categories. We
-compare lexicon, feature-based and prompted-LLM baselines with fine-tuned transformers: a BIO tagger, an aspect-aware
-sentence-pair classifier and a joint multi-task model sharing one encoder. A 14M-parameter ELECTRA-small trained on a CPU
-beats the non-LLM baselines on every task (+25.1 / +14.0 F1 for extraction, +10.6 / +11.5 macro-F1 for polarity,
-+21.0 / +12.1 F1 end to end; p&nbsp;&lt;&nbsp;0.001), while a prompted 1.5B-parameter LLM with three examples is
-stronger on laptop polarity (76.5 macro-F1) and weaker on restaurants. Ablations show that fine-tuning is decisive
-(−25.7 points when frozen), that the joint model needs a larger weight on tagging, and that knowing the aspect only matters
-in multi-opinion sentences. Categorising all 335 polarity errors points to the neutral class, negation scope and
-multi-opinion sentences. Two fixes derived from this analysis, a CRF layer and negation augmentation, do not help, and we
-explain why. Code, demo and Docker image are released.</p></div>
+restaurant reviews: aspect extraction, aspect polarity, the end-to-end task and implicit aspect categories. We compare
+lexicon, feature-based and prompted-LLM baselines with fine-tuned transformers (a BIO tagger, an aspect-aware pair
+classifier and a joint model sharing one encoder), each trained with a small CPU encoder (ELECTRA-small, 14M parameters)
+and a GPU one (RoBERTa-base, 125M). RoBERTa-base reaches 84.2 / 90.2 extraction F1, 76.3 / 78.4 polarity macro-F1 and
+65.5 / 74.2 end-to-end F1 (laptops / restaurants), +14 to +27 points over the best non-LLM baseline (p&nbsp;&lt;&nbsp;0.001);
+a prompted 1.5B-parameter LLM matches it on laptop polarity only. Ablations show that fine-tuning is decisive, that span
+pooling beats the first-token vector at scale, and that giving the aspect to the model matters in multi-opinion sentences
+(+18.6 points, p&nbsp;&lt;&nbsp;0.001). The larger encoder removes a quarter of the negation and contrast errors but none
+of the neutral ones. A CRF layer and negation augmentation, derived from the error analysis, do not help.</p></div>
 
 <h2>1. Introduction</h2>
-<p>Online reviews are one of the richest sources of customer feedback, but they rarely carry one opinion: in
-<span class="ex">"The battery life is amazing but the screen is too dim"</span> the customer is positive about the battery
-and negative about the screen. Averaging these opinions into a single score, as classic sentiment analysis does, loses
-the information a product team needs. Aspect-based sentiment analysis (ABSA) answers a finer question: <i>which aspects
-does the review talk about, and what is the opinion on each?</i></p>
-<p>The task is hard for three reasons. Aspect terms are open vocabulary (44% of laptop test terms have several words, and
-43% never appear in training). The opinion about an aspect depends on context words that may be far away, negated or
-shared with other aspects. And the class distribution is skewed toward positive opinions, so a system can look accurate
-while ignoring the minority classes.</p>
+<p>Online reviews rarely carry one opinion: in <span class="ex">"The battery life is amazing but the screen is too dim"</span>
+the customer is positive about the battery and negative about the screen. Averaging these opinions into one score loses the
+information a product team needs. Aspect-based sentiment analysis (ABSA) answers a finer question: <i>which aspects does the
+review talk about, and what is the opinion on each?</i></p>
+<p>The task is hard for three reasons. Aspect terms are open vocabulary (44% of laptop test terms have several words and 43%
+never appear in training). The opinion about an aspect depends on context words that may be far away, negated or shared
+with other aspects. And positive opinions dominate, so a system can look accurate while ignoring the minority classes.</p>
 <p>We study four research questions:</p>
 <ol>
-<li><b>RQ1.</b> How much do fine-tuned transformers improve over lexicon, feature-based and prompted-LLM baselines?</li>
+<li><b>RQ1.</b> How much do fine-tuned transformers improve over lexicon, feature-based and prompted-LLM baselines, and how
+much does encoder size matter?</li>
 <li><b>RQ2.</b> Does the polarity model need to be told which aspect to judge, and how should the aspect be encoded?</li>
 <li><b>RQ3.</b> Can one shared encoder solve extraction and polarity together as well as two separate models?</li>
-<li><b>RQ4.</b> Which linguistic phenomena cause the remaining errors, and can targeted changes reduce them?</li>
+<li><b>RQ4.</b> Which phenomena cause the remaining errors, which ones does a larger encoder fix, and can targeted changes
+fix the rest?</li>
 </ol>
-<p><b>Contributions.</b> (i) A reproducible ABSA system with five baselines, three transformer architectures and an
-implicit-category model; (ii) an evaluation with sentence-level bootstrap confidence intervals, paired significance
-tests, ten ablations and three seeds; (iii) a rule-based categorisation of every test error with qualitative analysis;
-(iv) two fixes targeting the main error types (a CRF output layer and negation augmentation), both evaluated and
-found not to help, with an explanation of why; (v) a prompted-LLM comparison and an interactive demo with explanations.</p>
+<p><b>Contributions.</b> (i) A reproducible ABSA system with five baselines, a prompted LLM, three transformer architectures
+and an implicit-category model, each run with two encoders; (ii) an evaluation with sentence-level bootstrap confidence
+intervals, paired significance tests, ten ablations and three seeds; (iii) a categorisation of every test error, compared
+across encoders; (iv) two error-driven fixes (a CRF layer, negation augmentation), evaluated and explained; (v) an
+interactive demo with explanations, a Docker image and continuous integration.</p>
 
 <h2>2. Related Work</h2>
-<p><b>Task and data.</b> SemEval-2014 Task 4 <a href="#r1">[1]</a> defined aspect term extraction and polarity on laptop
-and restaurant reviews and remains the standard benchmark; MAMS <a href="#r14">[14]</a> was later built so that every
-sentence contains several aspects with different polarities, precisely because SemEval sentences often have a single
-opinion, an observation our ablation confirms (Section 4.3).</p>
-<p><b>Lexicon and feature-based methods.</b> VADER <a href="#r2">[2]</a> scores text with a hand-built lexicon and rules
-for negation and intensifiers. The best SemEval-2014 systems used feature-rich classifiers and conditional random fields
+<p><b>Task and data.</b> SemEval-2014 Task 4 <a href="#r1">[1]</a> defined aspect term extraction and polarity on laptop and
+restaurant reviews and remains the standard benchmark. MAMS <a href="#r14">[14]</a> was later built so that every sentence
+contains several aspects with different polarities, because SemEval sentences often carry a single opinion, an observation
+our ablation confirms (Section 4.3).</p>
+<p><b>Lexicon and feature-based methods.</b> VADER <a href="#r2">[2]</a> scores text with a hand-built lexicon and rules for
+negation and intensifiers. The best SemEval-2014 systems used feature-rich classifiers and conditional random fields
 <a href="#r3">[3]</a> for extraction; we keep both families as baselines.</p>
-<p><b>Neural aspect-level models.</b> TD-LSTM <a href="#r5">[5]</a> models the left and right contexts of the target,
-ATAE-LSTM <a href="#r6">[6]</a> adds aspect embeddings and attention, and ASGCN <a href="#r13">[13]</a> propagates
-information along the dependency tree to link aspects to their opinion words. These models are trained from scratch and
-were overtaken by pretrained transformers.</p>
-<p><b>Pretrained transformers for ABSA.</b> BERT <a href="#r7">[7]</a>, RoBERTa <a href="#r8">[8]</a> and ELECTRA
-<a href="#r9">[9]</a> are pretrained on large corpora and fine-tuned on the task. Sun et al. <a href="#r10">[10]</a> cast
-aspect polarity as sentence-pair classification with an auxiliary sentence, the design of our pair classifier; Xu et al.
-<a href="#r11">[11]</a> add post-training on reviews; Li et al. <a href="#r12">[12]</a> solve end-to-end ABSA as a single
-tagging problem on top of BERT, which motivates our joint model. Lample et al. <a href="#r4">[4]</a> combine neural
-encoders with a CRF output layer for sequence labelling, which we reuse for extraction.</p>
+<p><b>Neural aspect-level models.</b> TD-LSTM <a href="#r5">[5]</a> models the left and right contexts of the target, ATAE-LSTM
+<a href="#r6">[6]</a> adds aspect embeddings and attention, and ASGCN <a href="#r13">[13]</a> propagates information along the
+dependency tree to link aspects to their opinion words. These models were overtaken by pretrained transformers.</p>
+<p><b>Pretrained transformers.</b> BERT <a href="#r7">[7]</a>, RoBERTa <a href="#r8">[8]</a> and ELECTRA <a href="#r9">[9]</a>
+are pretrained on large corpora and fine-tuned on the task. Sun et al. <a href="#r10">[10]</a> cast aspect polarity as
+sentence-pair classification, the design of our pair classifier; Xu et al. <a href="#r11">[11]</a> add post-training on
+reviews; Li et al. <a href="#r12">[12]</a> solve end-to-end ABSA on top of BERT, which motivates our joint model. Lample et
+al. <a href="#r4">[4]</a> combine neural encoders with a CRF output layer for sequence labelling, which we test for extraction.</p>
 <p><b>Large language models.</b> Instruction-tuned LLMs can be prompted for sentiment without training; Zhang et al.
-<a href="#r15">[15]</a> find that they are competitive on simple sentiment tasks but lag behind fine-tuned models on
-structured ones such as ABSA. We include a small prompted LLM as an additional baseline.</p>
-<p><b>Evaluation.</b> Following Koehn <a href="#r16">[16]</a> we compare systems with a paired bootstrap on the same test
-examples, and we explain predictions by occlusion <a href="#r17">[17]</a>.</p>
+<a href="#r15">[15]</a> find them competitive on simple sentiment tasks but behind fine-tuned models on structured ones such
+as ABSA. We include a small open LLM as a baseline.</p>
+<p><b>Evaluation and explanation.</b> Following Koehn <a href="#r16">[16]</a> we compare systems with a paired bootstrap on the
+same test examples, and we explain predictions by occlusion <a href="#r17">[17]</a>.</p>
 
 <h2>3. Methodology</h2>
 <h3>3.1 Data and preprocessing</h3>
-<p>We parse the original SemEval-2014 XML files (Table&nbsp;1). Every aspect offset was checked against the sentence text
-and all matched. We hold out 10% of the training sentences (seed 42) as a development set used for model selection;
-the test set is read once per run. Following common practice, the 2% of aspects labelled <i>conflict</i> are removed from
-the polarity tasks but kept for extraction. Gold spans are converted to BIO tags; for transformers the tags are aligned to
-sub-tokens through the tokenizer's character offset mapping, so labels are exact at character level. Restaurant sentences
-also carry aspect categories (food, service, price, ambience, anecdotes), giving five (sentence, category) examples per
-sentence with an additional <i>none</i> label for implicit aspects.</p>
+<p>We parse the original SemEval-2014 XML files (Table&nbsp;1); every aspect offset was checked against the sentence text. We
+hold out 10% of the training sentences (seed 42) as a development set for model selection; the test set is read once per run.
+The 2% of aspects labelled <i>conflict</i> are removed from the polarity tasks, as is standard, but kept for extraction. Gold
+spans become BIO tags, aligned to sub-tokens through the tokenizer's character offsets, so labels are exact at character
+level. Restaurant sentences also carry five aspect categories (food, service, price, ambience, anecdotes), giving five
+(sentence, category) examples per sentence with an extra <i>none</i> label for implicit aspects.</p>
 <table>
 <tr><th>Split</th><th class="n">Sentences</th><th class="n">Aspects</th><th class="n">Pos.</th><th class="n">Neg.</th><th class="n">Neu.</th><th class="n">Conf.</th><th class="n">Multi-word</th></tr>
 <tr><td>Laptops train / dev</td><td class="n">2,741 / 304</td><td class="n">2,133 / 225</td><td class="n">889</td><td class="n">786</td><td class="n">417</td><td class="n">41</td><td class="n">36.6%</td></tr>
@@ -115,246 +111,252 @@ sentence with an additional <i>none</i> label for implicit aspects.</p>
 <tr><td>Restaurants test</td><td class="n">800</td><td class="n">1,134</td><td class="n">728</td><td class="n">196</td><td class="n">196</td><td class="n">14</td><td class="n">28.0%</td></tr>
 </table>
 <div class="cap">Table 1. SemEval-2014 Task 4 after our split (class counts for train). Positive opinions dominate: 53% of laptop and 65% of restaurant test aspects.</div>
-<figure><img src="figures/classes.png" style="width:72%"><div class="cap">Figure 1. Polarity distribution per split. The imbalance is why macro-F1 is our main polarity metric.</div></figure>
+<figure><img src="figures/classes.png" style="width:70%"><div class="cap">Figure 1. Polarity distribution per split. The imbalance is why macro-F1 is our main polarity metric.</div></figure>
 
 <h3>3.2 Baselines</h3>
-<p><b>Extraction.</b> The <i>lexicon tagger</i> stores every training aspect term and tags its longest matches, keeping a
-term only if it is annotated as an aspect in at least 30% of its training occurrences (otherwise words like <i>it</i> flood
-the output). The <i>feature tagger</i> is a token-level logistic regression on the word, its affixes, its shape and a ±2
-word window. <b>Polarity.</b> A majority-class baseline; VADER applied to the ±5 words around the aspect; and a logistic
-regression on the concatenation of a TF-IDF vector of the sentence and a TF-IDF vector of the aspect's window, which lets
-two aspects of the same sentence get different predictions. <b>End to end</b>, the feature tagger feeds the TF-IDF
-classifier. <b>LLM.</b> Qwen2.5-1.5B-Instruct is prompted with the sentence and the aspect and must answer one word,
-with zero or three solved examples.</p>
+<p><b>Extraction.</b> The <i>lexicon tagger</i> stores every training aspect term and tags its longest matches, keeping a term
+only if it is annotated as an aspect in at least 30% of its training occurrences (otherwise words like <i>it</i> flood the
+output). The <i>feature tagger</i> is a token-level logistic regression on the word, affixes, shape and a ±2 word window.
+<b>Polarity.</b> A majority-class baseline; VADER on the ±5 words around the aspect; and a logistic regression on a TF-IDF
+vector of the sentence concatenated with one of the aspect's window, so that two aspects of one sentence can get different
+predictions. <b>End to end</b>, the feature tagger feeds the TF-IDF classifier. <b>LLM.</b> Qwen2.5-1.5B-Instruct receives
+the sentence and the aspect and must answer one word, with zero or three solved training examples in the prompt; an
+unparsable answer counts as neutral.</p>
 
 <h3>3.3 Transformer models</h3>
-<p><b>BIO tagger.</b> A pretrained encoder with a linear layer predicting B, I or O for every sub-token. At inference,
-sub-token tags are merged into character spans and snapped to whole words. An optional linear-chain CRF <a href="#r3">[3]</a>
-replaces the independent soft-max: it learns a score for every tag transition, is trained with the sequence
-log-likelihood (forward algorithm) and decoded with Viterbi, so it can only output coherent spans.</p>
-<p><b>Aspect classifier.</b> The input is the pair <code>[CLS] sentence [SEP] aspect [SEP]</code> <a href="#r10">[10]</a>,
-and a linear layer reads the <code>[CLS]</code> vector. Ablations replace the pair by the sentence alone (the model is not
-told which aspect to judge) or by inline markers (<code>&lt;t&gt; screen &lt;/t&gt;</code>), and CLS pooling by the mean of
-the aspect's sub-token vectors.</p>
-<p><b>Joint model.</b> One shared encoder feeds two heads: the BIO head above, and a polarity head that averages the
-hidden states of an aspect span and passes them through a small MLP. The loss is
-<i>L</i>&nbsp;=&nbsp;λ·<i>L</i><sub>tag</sub>&nbsp;+&nbsp;(1−λ)·<i>L</i><sub>pol</sub>. During training the polarity head
-receives the gold spans (teacher forcing), because early predicted spans are mostly wrong; at inference it receives the
-spans predicted by the tagging head, so one encoder pass solves the whole task.</p>
-<p><b>Implicit aspects.</b> The aspect classifier with the category name as second segment and four classes (none,
-negative, neutral, positive). <b>Negation augmentation.</b> For training sentences with a single positive aspect followed
-within three words by a copula and a strongly positive adjective (VADER valence ≥ 1.5), we insert <i>not</i> and label
-the copy negative (<span class="ex">"The screen is great" → "The screen is not great"</span>). Negating negative opinions
-was rejected after inspection: <i>"not useless"</i> is not reliably positive. The rule yields 39 (laptops) and 100
-(restaurants) clean examples.</p>
+<p><b>BIO tagger.</b> A pretrained encoder with a linear layer predicting B, I or O per sub-token; predicted tags are merged
+into character spans snapped to whole words. An optional linear-chain CRF <a href="#r3">[3]</a> replaces the independent
+soft-max: it learns a score for every tag transition, is trained with the sequence log-likelihood (forward algorithm) and
+decoded with Viterbi, so it can only output coherent spans. We implement it from scratch (<code>models/crf.py</code>).</p>
+<p><b>Aspect classifier.</b> The input is the pair <code>&lt;s&gt; sentence &lt;/s&gt; aspect &lt;/s&gt;</code>
+<a href="#r10">[10]</a>, and a linear layer reads the first-token vector. Ablations replace the pair by the sentence alone
+(the model is not told which aspect to judge) or by inline markers (<code>&lt;t&gt; screen &lt;/t&gt;</code>), and the
+first-token vector by the mean of the aspect's sub-token vectors (span pooling).</p>
+<p><b>Joint model.</b> One shared encoder feeds two heads: the BIO head above, and a polarity head that averages the hidden
+states of an aspect span and passes them through a small MLP. The loss is
+<i>L</i>&nbsp;=&nbsp;λ·<i>L</i><sub>tag</sub>&nbsp;+&nbsp;(1−λ)·<i>L</i><sub>pol</sub>, λ = 0.5 by default. In training
+the polarity head receives the gold spans (teacher forcing), because early predicted spans are mostly wrong; at inference it
+receives the spans predicted by the tagging head, so one encoder pass solves the whole task.</p>
+<p><b>Implicit aspects.</b> The aspect classifier with the category name as second segment and four classes (none, negative,
+neutral, positive). <b>Negation augmentation.</b> For training sentences with a single positive aspect followed within three
+words by a copula and a strongly positive adjective (VADER valence ≥ 1.5), we insert <i>not</i> and label the copy negative
+(<span class="ex">"The screen is great" → "The screen is not great"</span>). Negating negative opinions was rejected after
+inspection (<i>"not useless"</i> is not reliably positive). The rule yields 39 (laptops) and 100 (restaurants) examples.</p>
 
 <h3>3.4 Training procedure and implementation</h3>
-<p>We fine-tune ELECTRA-small <a href="#r9">[9]</a> (14M parameters) on a laptop CPU; the same code runs RoBERTa-base
-<a href="#r8">[8]</a> on a GPU. We use AdamW (weight decay 0.01), a learning rate of 1e-4 for the encoder and 10× higher
-for the newly initialised heads, a 10% linear warm-up followed by linear decay, gradient clipping at 1.0, dropout 0.1,
-batches of 16 and a maximum length of 128 sub-tokens (the longest sentence has 91). We train for 5 epochs and keep the
-epoch with the best development score (macro-F1 for polarity, span F1 for extraction, end-to-end F1 for the joint model).
-Learning rates follow each encoder's original fine-tuning recipe; development curves (Figure&nbsp;6) show that the
-single-task models gain little after epoch 4.</p>
-<p>The code base separates data (<code>src/preprocessing.py</code>), models (<code>models/</code>), training
+<p>Every model is trained with two encoders: ELECTRA-small <a href="#r9">[9]</a> (14M parameters) on a laptop CPU, and
+RoBERTa-base <a href="#r8">[8]</a> (125M) on an A100 GPU (Google Colab, about 20 minutes for the 21 runs). We use AdamW
+(weight decay 0.01), an encoder learning rate of 1e-4 (ELECTRA) or 2e-5 (RoBERTa), following each model's fine-tuning recipe,
+and 10× that rate for the newly initialised heads; a 10% linear warm-up then linear decay, gradient clipping at 1.0,
+dropout 0.1, batches of 16, at most 128 sub-tokens (the longest sentence has 91). We train for 5 epochs and keep the epoch
+with the best development score (macro-F1 for polarity, span F1 for extraction, end-to-end F1 for the joint model); the
+curves in Appendix A show that most models flatten after epoch 3–4.</p>
+<p>The code separates data (<code>src/preprocessing.py</code>), models (<code>models/</code>), training
 (<code>src/training.py</code>), evaluation (<code>src/evaluation.py</code>) and scripts. Every run is defined by a YAML
-configuration whose keys can be overridden from the command line, so each ablation differs from the main run by exactly
-one key. Seeds are fixed, dependencies pinned, and 28 unit tests (including a check of the CRF against brute-force
-enumeration) run in continuous integration on every push.</p>
+configuration whose keys can be overridden from the command line, so each ablation differs from the main run by exactly one
+key; the configuration is saved next to the run's metrics and predictions. Seeds are fixed, dependencies pinned, and 28 unit
+tests (including the CRF against brute-force enumeration) run in continuous integration on every push.</p>
 
 <h2>4. Experiments</h2>
 <h3>4.1 Setup and metrics</h3>
-<p>Extraction is scored by exact-match span precision, recall and F1, as in SemEval. Polarity is scored on the gold
-aspects by accuracy and <b>macro-F1</b>, our main metric: always answering "positive" reaches 53–65% accuracy but only
-23–26 macro-F1. The end-to-end task counts a prediction as correct only if both the span and the polarity match. We
-report 95% percentile bootstrap confidence intervals with 1,000 resamples of <i>test sentences</i>; resampling aspects one
-by one would treat aspects of the same sentence as independent and give intervals that are too narrow. Systems are
-compared with a paired bootstrap on the same resampled sentences <a href="#r16">[16]</a>; p is the one-sided share of
+<p>Extraction is scored by exact-match span precision, recall and F1, as in SemEval. Polarity is scored on the gold aspects
+by accuracy and <b>macro-F1</b>, our main metric: always answering "positive" reaches 53–65% accuracy but only 23–26
+macro-F1. End to end, a prediction is correct only if both the span and the polarity match. We report 95% percentile
+bootstrap confidence intervals with 1,000 resamples of <i>test sentences</i>: resampling aspects one by one would treat
+aspects of the same sentence as independent and give intervals that are too narrow. Systems are compared with a paired
+bootstrap on the same resampled sentences <a href="#r16">[16]</a>; unless stated otherwise, p is the one-sided share of
 resamples in which the better system does not win.</p>
 
-<h3>4.2 Comparison with the baselines (RQ1)</h3>
+<h3>4.2 Main results (RQ1)</h3>
 <table>
 <tr><th>System</th><th class="n">Laptops</th><th class="n">Restaurants</th></tr>
-<tr><td colspan="3"><i>Aspect polarity, macro-F1 (accuracy)</i></td></tr>
+<tr><td class="g" colspan="3">Aspect polarity: macro-F1 (accuracy) [95% CI]</td></tr>
 <tr><td>Majority class</td><td class="n">23.2 (53.4)</td><td class="n">26.3 (65.0)</td></tr>
 <tr><td>VADER on the aspect window</td><td class="n">53.0 (57.4)</td><td class="n">59.3 (66.5)</td></tr>
 <tr><td>TF-IDF + logistic regression</td><td class="n">60.4 (67.4)</td><td class="n">64.4 (75.8)</td></tr>
-<tr><td>LLM Qwen2.5-1.5B-Instruct, 0-shot prompt</td><td class="n">61.8 (73.7) [57.6, 65.8]</td><td class="n">62.6 (81.1) [59.1, 66.5]</td></tr>
-<tr><td>LLM Qwen2.5-1.5B-Instruct, 3-shot prompt</td><td class="n"><b>76.5</b> (79.9) [72.4, 80.1]</td><td class="n">70.4 (81.1) [66.4, 74.0]</td></tr>
-<tr><td><b>ELECTRA-small pair classifier</b></td><td class="n"><b>70.9</b> (75.7) [66.3, 75.4]</td><td class="n"><b>75.9</b> (83.9) [72.1, 79.5]</td></tr>
-<tr><td colspan="3"><i>Aspect term extraction, span F1 (precision / recall)</i></td></tr>
+<tr><td>LLM Qwen2.5-1.5B, 0-shot prompt</td><td class="n">61.8 (73.7)</td><td class="n">62.6 (81.1)</td></tr>
+<tr><td>LLM Qwen2.5-1.5B, 3-shot prompt</td><td class="n">76.5 (79.9) [72.4, 80.1]</td><td class="n">70.4 (81.1) [66.4, 74.0]</td></tr>
+<tr><td>ELECTRA-small pair classifier</td><td class="n">70.9 (75.7) [66.3, 75.4]</td><td class="n">75.9 (83.9) [72.1, 79.5]</td></tr>
+<tr><td><b>RoBERTa-base pair classifier</b></td><td class="n">76.3 (80.1) [72.3, 80.5]</td><td class="n"><b>78.4</b> (86.2) [74.6, 82.0]</td></tr>
+<tr><td>RoBERTa-base, span pooling</td><td class="n"><b>79.3</b> (82.9) [75.2, 83.3]</td><td class="n">–</td></tr>
+<tr><td class="g" colspan="3">Aspect term extraction: span F1 (precision / recall)</td></tr>
 <tr><td>Lexicon of training terms</td><td class="n">57.1 (65.9 / 50.3)</td><td class="n">69.6 (76.3 / 64.0)</td></tr>
 <tr><td>Feature-based token LR</td><td class="n">57.8 (66.0 / 51.4)</td><td class="n">73.2 (75.2 / 71.3)</td></tr>
-<tr><td><b>ELECTRA-small BIO tagger</b></td><td class="n"><b>82.9</b> (82.7 / 83.2) [79.6, 85.9]</td><td class="n">87.2 (86.0 / 88.4) [85.1, 89.2]</td></tr>
-<tr><td>ELECTRA-small BIO tagger + CRF</td><td class="n">82.8 (84.3 / 81.3) [79.2, 85.9]</td><td class="n"><b>87.4</b> (85.9 / 89.0) [85.4, 89.4]</td></tr>
-<tr><td colspan="3"><i>End to end, F1</i></td></tr>
+<tr><td>ELECTRA-small BIO tagger</td><td class="n">82.9 (82.7 / 83.2)</td><td class="n">87.2 (86.0 / 88.4)</td></tr>
+<tr><td><b>RoBERTa-base BIO tagger</b></td><td class="n">84.2 (84.7 / 83.8) [80.9, 87.2]</td><td class="n"><b>90.2</b> (89.8 / 90.6) [88.4, 92.0]</td></tr>
+<tr><td>RoBERTa-base BIO tagger + CRF</td><td class="n"><b>85.4</b> (84.9 / 85.9) [82.5, 88.0]</td><td class="n">90.1 (89.0 / 91.2)</td></tr>
+<tr><td class="g" colspan="3">End to end: F1</td></tr>
 <tr><td>Pipeline: feature LR → TF-IDF LR</td><td class="n">40.8 [36.3, 45.3]</td><td class="n">57.2 [54.0, 60.6]</td></tr>
-<tr><td>Joint model, λ = 0.5</td><td class="n">56.7 [52.3, 61.1]</td><td class="n"><b>69.3</b> [66.3, 72.3]</td></tr>
-<tr><td>Joint model, λ = 0.8</td><td class="n"><b>61.8</b> [57.5, 65.9]</td><td class="n">–</td></tr>
+<tr><td>ELECTRA-small joint model</td><td class="n">61.8 (λ = 0.8)</td><td class="n">69.3</td></tr>
+<tr><td><b>RoBERTa-base joint model</b></td><td class="n"><b>65.5</b> [61.2, 69.7]</td><td class="n"><b>74.2</b> [71.3, 77.2]</td></tr>
 </table>
-<div class="cap">Table 2. Test results (%) with 95% bootstrap CIs. All fine-tuned gains over the best non-LLM baseline: p &lt; 0.001. The LLM is prompted, not trained.</div>
-<p>Fine-tuned transformers win every comparison by a wide margin (Table&nbsp;2, Figure&nbsp;2). The largest gain is in
-extraction on laptops (+25.1 F1), where the lexicon can by construction never find the 283 test aspects absent from
-training; the tagger recovers 193 of them. In polarity the gain (+10.6 / +11.5 macro-F1) comes mostly from the minority
-classes. The pipeline baseline compounds its errors end to end (40.8 F1 on laptops), whereas the joint model reaches
-61.8. All gains are significant (p &lt; 0.001). <b>The prompted LLM is the strongest baseline.</b> With no training,
-Qwen2.5-1.5B-Instruct reaches 61.8 / 62.6 macro-F1 zero-shot; three solved examples in the prompt raise it to 76.5 on
-laptops, 5.6 points <i>above</i> our fine-tuned ELECTRA-small, and 70.4 on restaurants, 5.5 points below it. The LLM is
-100× larger than ELECTRA-small and needs a GPU, so the comparison is not of equals: it shows that a small fine-tuned model
-is competitive with a much larger prompted one, and that the examples in the prompt matter more than the prompt itself
-(+14.7 points on laptops). Since the LLM only classifies a given aspect, it does not solve extraction.</p>
-<figure><img src="figures/main_results.png" style="width:86%"><div class="cap">Figure 2. Best baseline vs fine-tuned ELECTRA-small on the six test settings.</div></figure>
+<div class="cap">Table 2. Test results (%). Every fine-tuned model beats the best non-LLM baseline with p &lt; 0.001.</div>
+<p>Fine-tuned transformers win every comparison with the classical baselines (Table&nbsp;2, Figure&nbsp;2). The largest gain
+is in extraction on laptops (+26.4 F1 for RoBERTa), where the lexicon by construction cannot find the 283 test aspects absent
+from training. In polarity, RoBERTa gains +15.9 / +14.0 macro-F1, mostly on the minority classes. End to end, the pipeline
+baseline compounds its errors (40.8 F1 on laptops) while the RoBERTa joint model reaches 65.5 and 74.2.</p>
+<p><b>Encoder size.</b> Going from 14M to 125M parameters adds +1.3 / +3.0 extraction F1, +5.4 / +2.5 polarity macro-F1 and
++3.7 / +4.9 end-to-end F1. ELECTRA-small remains a strong CPU option: at a ninth of the size it keeps 93–98% of RoBERTa's
+score on every task.</p>
+<p><b>The prompted LLM.</b> With no training, Qwen2.5-1.5B reaches 61.8 / 62.6 macro-F1 zero-shot. Three solved examples in
+the prompt add 14.7 / 7.8 points: on laptops it then matches RoBERTa (76.5 vs 76.3), on restaurants it stays 8 points below.
+It is 12× larger than RoBERTa, needs a GPU at inference, and only classifies a given aspect: it cannot extract aspects. The
+examples matter more than the instruction, and a fine-tuned 125M encoder is at least as good as a prompted 1.5B model.</p>
+<figure><img src="figures/main_results.png" style="width:88%"><div class="cap">Figure 2. Best non-LLM baseline vs the two fine-tuned encoders on the six test settings.</div></figure>
 
 <h3>4.3 Ablation studies (RQ2, RQ3)</h3>
-<p>Each ablation changes one configuration key of the main laptop polarity model (Figure&nbsp;3, Table&nbsp;3).</p>
+<p>Each ablation changes one configuration key of the laptop polarity model (Table&nbsp;3, Figure&nbsp;3). We run them with
+both encoders, because several conclusions change with model size.</p>
 <table>
-<tr><th>Variant (laptops, polarity)</th><th class="n">macro-F1</th><th class="n">Δ</th><th class="n">p</th></tr>
-<tr><td>Main: pair input, CLS pooling</td><td class="n">70.9</td><td class="n">–</td><td class="n">–</td></tr>
-<tr><td>Frozen encoder (heads only)</td><td class="n">45.3</td><td class="n">−25.7</td><td class="n">&lt;0.001</td></tr>
-<tr><td>Class-weighted loss</td><td class="n">67.2</td><td class="n">−3.7</td><td class="n">0.037</td></tr>
-<tr><td>Aspect marked inline instead of a pair</td><td class="n">67.8</td><td class="n">−3.2</td><td class="n">0.041</td></tr>
-<tr><td>Aspect not given (sentence only)</td><td class="n">69.7</td><td class="n">−1.3</td><td class="n">0.275</td></tr>
-<tr><td>Span pooling instead of CLS</td><td class="n">69.8</td><td class="n">−1.1</td><td class="n">0.277</td></tr>
-<tr><td>Trained on restaurants only</td><td class="n">70.8</td><td class="n">−0.2</td><td class="n">0.462</td></tr>
-<tr><td>Trained on laptops + restaurants</td><td class="n">72.1</td><td class="n">+1.1</td><td class="n">n.s.</td></tr>
-<tr><td>Negation augmentation (+39 examples)</td><td class="n">68.1</td><td class="n">−2.8</td><td class="n">n.s.</td></tr>
+<tr><th>Variant (laptops polarity)</th><th class="n">ELECTRA-small</th><th class="n">Δ (p)</th><th class="n">RoBERTa-base</th><th class="n">Δ (p)</th></tr>
+<tr><td>Main: pair input, first-token pooling</td><td class="n">70.9</td><td class="n">–</td><td class="n">76.3</td><td class="n">–</td></tr>
+<tr><td>Frozen encoder (heads only)</td><td class="n">45.3</td><td class="n">−25.7 (&lt;.001)</td><td class="n">26.2</td><td class="n">−50.1 (&lt;.001)</td></tr>
+<tr><td>Aspect not given (sentence only)</td><td class="n">69.7</td><td class="n">−1.3 (.28)</td><td class="n">75.0</td><td class="n">−1.3 (.27)</td></tr>
+<tr><td>Aspect marked inline instead of a pair</td><td class="n">67.8</td><td class="n">−3.2 (.04)</td><td class="n">78.1</td><td class="n">+1.8 (n.s.)</td></tr>
+<tr><td>Span pooling instead of first token</td><td class="n">69.8</td><td class="n">−1.1 (.28)</td><td class="n"><b>79.3</b></td><td class="n">+3.0 (.04*)</td></tr>
+<tr><td>Class-weighted loss</td><td class="n">67.2</td><td class="n">−3.7 (.04)</td><td class="n">77.0</td><td class="n">+0.7 (n.s.)</td></tr>
+<tr><td>Trained on restaurants only</td><td class="n">70.8</td><td class="n">−0.2 (.46)</td><td class="n">75.3</td><td class="n">−1.0 (.30)</td></tr>
+<tr><td>Trained on laptops + restaurants</td><td class="n">72.1</td><td class="n">+1.1 (n.s.)</td><td class="n">75.5</td><td class="n">−0.8 (.34)</td></tr>
+<tr><td>Negation augmentation</td><td class="n">68.1</td><td class="n">−2.8 (n.s.)</td><td class="n">76.5</td><td class="n">+0.2 (n.s.)</td></tr>
+<tr><td>Seed variance of the main model (3 seeds)</td><td class="n" colspan="2">71.3 ± 0.4</td><td class="n" colspan="2">77.3 ± 0.9</td></tr>
 </table>
-<div class="cap">Table 3. Ablations. p: one-sided paired bootstrap that the main model is better. Seed variance of the main model: 71.3 ± 0.4 (3 seeds).</div>
-<figure><img src="figures/ablations.png" style="width:72%"><div class="cap">Figure 3. Ablation effects with two-sided 95% paired-bootstrap intervals. Only the frozen encoder is clearly worse.</div></figure>
-<p><b>Fine-tuning is decisive.</b> Freezing the encoder and training only the head loses 25.7 points: the pretrained
-representations alone do not separate opinions about a specific aspect. <b>Class weighting hurts</b> (−3.7): it raises
-recall on neutral at a larger cost in precision. <b>Inline markers are worse than a pair</b> (−3.2): the plain-character
-markers are split into several sub-tokens and disturb the sentence, while the second segment leaves it intact.</p>
-<p><b>Does the model need the aspect (RQ2)?</b> Surprisingly, removing the aspect costs only 1.3 points, not
-significant. Splitting the test set explains why: in the 533 aspects of single-opinion sentences, every aspect has the
-same polarity as the sentence, and both models score 74.7 vs 74.1. In the 105 aspects of sentences mixing opinions, the
-pair model scores 53.6 vs 47.9 (+5.6, p = 0.14): the expected direction, but too few examples to be significant. SemEval
-simply contains few multi-opinion sentences, which is why MAMS <a href="#r14">[14]</a> was created.</p>
-<p><b>Domain.</b> Training on restaurants and testing on laptops loses only 0.2 points, and adding restaurants to
-laptops gains 1.1 (not significant): opinion expressions transfer well across domains, while aspect vocabularies do not
-need to for polarity since the aspect is given.</p>
-<p><b>Joint model (RQ3).</b> With λ = 0.5 the shared encoder extracts worse than the single-task tagger (73.6 vs 82.9 F1
-on laptops) because its epoch is selected on end-to-end F1 and half the gradient serves polarity. Raising the tagging
-weight to λ = 0.8 brings extraction to 81.2 F1 and end-to-end F1 from 56.7 to 61.8, at a small cost in polarity on gold spans
-(68.9 macro-F1, vs 70.1 at λ = 0.5 and 70.9 for the dedicated classifier). One encoder can therefore serve both tasks, provided the
-loss weight favours the harder extraction task. The joint model was still improving at epoch 5 (Figure&nbsp;6).</p>
-<p><b>Hyperparameters and variance.</b> Learning rates come from the encoders' recipes; dev curves justify 5 epochs. The
-main model's macro-F1 over three seeds is 71.3 ± 0.4, so differences below about one point are not interpreted.</p>
-<p><b>Fixes driven by the error analysis (RQ4).</b> The <b>CRF layer</b> does not change extraction F1 (82.8 vs 82.9 on
-laptops, 87.4 vs 87.2 on restaurants): it trades recall for precision on laptops (+1.6 P, −1.9 R). With sub-word
-encoders the soft-max tagger already almost never emits an incoherent tag sequence, so the CRF's main advantage has
-nothing left to fix; boundary errors come from <i>which</i> words belong to the term, a semantic question that tag
-transitions cannot answer. The <b>negation augmentation</b> hurts: −2.8 macro-F1 on laptops and −4.7 on restaurants
-(71.2 vs 75.9), and the number of negation-tagged errors does not drop (34 → 37 and 27 → 34). The error matrix shows
-why: the model learns the shortcut <i>"not" ⇒ negative</i>. Positive aspects predicted negative rise from 27 to 35 on
-laptops, while real-world negations are mostly not simple copula + adjective patterns (<i>"don't just look good"</i>,
-<i>"did not enjoy"</i>). 39 to 100 templated examples shift the class prior more than they teach scope. Both are useful
-negative results: the remaining errors need better data or bigger models, not output constraints or templates.</p>
+<div class="cap">Table 3. Ablations, macro-F1. p: one-sided paired bootstrap that the main model is better; n.s.: not significantly better or worse; * two-sided p for an improvement.</div>
+<figure><img src="figures/ablations.png" style="width:74%"><div class="cap">Figure 3. Ablation effects with two-sided 95% paired-bootstrap intervals (the frozen RoBERTa, −50.1, is clipped).</div></figure>
+<p><b>Fine-tuning is decisive.</b> Freezing the encoder and training only the head loses 26 points with ELECTRA and 50 with
+RoBERTa, whose frozen model collapses to near the majority class: pretrained sentence representations do not separate
+opinions about a specific aspect on their own.</p>
+<p><b>How to encode the aspect (RQ2).</b> With the small encoder, the pair input beats inline markers (−3.2) and pooling over
+the aspect span gives nothing. With RoBERTa the ranking flips: span pooling is the best variant (+3.0, two-sided p = 0.04) and
+markers are no worse than the pair. A larger encoder builds better token-level representations, so reading the aspect's own
+vectors pays off. The joint model's polarity head, which also pools the span, confirms it: on gold aspects it reaches 80.5
+(laptops) and 79.7 (restaurants) macro-F1 with RoBERTa, our best polarity scores.</p>
+<p><b>Does the model need the aspect (RQ2)?</b> Removing the aspect costs only 1.3 points on average with both encoders. The
+average hides the answer. In single-opinion sentences every aspect has the polarity of the sentence, and the aspect-blind
+model is as good (80.1 vs 77.5 for RoBERTa). In the 105 aspects of sentences mixing opinions, the pair model wins by
+<b>+18.6 points with RoBERTa (69.1 vs 50.5, p &lt; 0.001)</b> and +5.6 with ELECTRA (p = 0.14). Knowing the aspect is
+essential exactly where ABSA differs from sentence sentiment; SemEval has too few such sentences for the average to show it,
+which is why MAMS <a href="#r14">[14]</a> was created.</p>
+<p><b>Class weights and domains.</b> Class weighting hurts the small model (−3.7) and is neutral for RoBERTa. Training on
+restaurants and testing on laptops costs at most one point, and adding restaurant data does not help: opinion expressions
+transfer across domains, and the aspect is given.</p>
+<p><b>Joint model (RQ3).</b> With λ = 0.5 the joint model extracts worse than the dedicated tagger (77.7 vs 84.2 F1 for
+RoBERTa on laptops) because its epoch is chosen on end-to-end F1 and half of the gradient serves polarity; in exchange its
+polarity head beats the dedicated classifier (80.5 vs 76.3). Raising the tagging weight to λ = 0.8 helps ELECTRA (end-to-end
+56.7 → 61.8) but not RoBERTa (65.5 → 64.0: extraction 81.5, polarity 74.8). The right λ depends on the encoder and should be
+tuned on the development set. One encoder can serve both sub-tasks, at the cost of one tuned weight.</p>
+<p><b>Error-driven fixes (RQ4).</b> The <b>CRF layer</b> changes extraction F1 by −0.1 to +1.2 points, never significantly
+(best: RoBERTa laptops 85.4 vs 84.2, p = 0.08). The soft-max tagger already almost never emits an incoherent sequence, so the
+CRF has little to fix; boundary errors are about <i>which</i> words belong to a term, which tag transitions cannot decide.
+The <b>negation augmentation</b> hurts the small model (−2.8 laptops, −4.7 restaurants) and is neutral for RoBERTa (+0.2,
++0.5). With ELECTRA, negation-tagged errors do not drop (34 → 37 on laptops) and positive aspects predicted negative rise from
+27 to 35: the small model learns the shortcut <i>"not" ⇒ negative</i>. Real negations (<i>"don't just look good"</i>,
+<i>"did not enjoy"</i>) rarely follow the template, and 39–100 templated examples shift the class prior more than they teach
+scope. RoBERTa ignores the shortcut but gains nothing either.</p>
 
 <h3>4.4 Implicit aspects</h3>
-<p>The category model detects which of the five restaurant categories a sentence discusses with an F1 of 88.9
-(precision 91.0, recall 86.9) and assigns the right polarity to 86.8% of the correctly detected categories, covering
-opinions such as <span class="ex">"we waited an hour"</span> that name no aspect term.</p>
+<p>The category model detects which of the five restaurant categories a sentence discusses with an F1 of 92.1 (precision
+94.4, recall 89.9) with RoBERTa (88.9 with ELECTRA), and gives the right polarity to 92.1% of correctly detected categories.
+It covers opinions that name no aspect term, such as <span class="ex">"we waited an hour"</span> (service, negative).</p>
 
 <h2>5. Error Analysis</h2>
-<p>We analyse <b>all</b> test errors of the main models: 155 polarity errors out of 638 laptop aspects, 180 out of 1,120
-restaurant aspects, and 173 and 212 extraction errors. Each polarity error receives every matching category (tags) and
-one primary category, assigned by reproducible rules in priority order: negation within six words of the aspect, a
-contrast marker, a comparative, other aspects with a different gold polarity in the sentence, a neutral gold or predicted
-label, no VADER sentiment word near the aspect (implicit opinion), an aspect term unseen in training, more than 30 tokens.
-The per-error CSV files were then read to write the qualitative analysis below.</p>
+<p>We analyse <b>all</b> test errors of the main polarity and extraction models of both encoders: 335 polarity errors for
+ELECTRA-small and 281 for RoBERTa-base (out of 1,758 test aspects), and 385 and 313 extraction errors. Each polarity error
+receives every matching category (tags) and one primary category, assigned by reproducible rules in priority order: negation
+within six words of the aspect, a contrast marker, a comparative, other aspects with a different gold polarity in the
+sentence, a neutral gold or predicted label, no VADER sentiment word near the aspect (implicit opinion), an aspect unseen in
+training. The per-error CSV files (<code>results/error_analysis/</code>) were then read to write the qualitative analysis.</p>
 
 <h3>5.1 Quantitative breakdown</h3>
 <table>
-<tr><th>Primary category</th><th class="n">Laptops (n = 155)</th><th class="n">Restaurants (n = 180)</th></tr>
-<tr><td>Neutral boundary</td><td class="n">49 (31.6%)</td><td class="n">51 (28.3%)</td></tr>
-<tr><td>Negation near the aspect</td><td class="n">34 (21.9%)</td><td class="n">27 (15.0%)</td></tr>
-<tr><td>Several opinions in the sentence</td><td class="n">26 (16.8%)</td><td class="n">48 (26.7%)</td></tr>
-<tr><td>Contrast marker</td><td class="n">22 (14.2%)</td><td class="n">26 (14.4%)</td></tr>
-<tr><td>Comparative</td><td class="n">11 (7.1%)</td><td class="n">9 (5.0%)</td></tr>
-<tr><td>Implicit opinion</td><td class="n">7 (4.5%)</td><td class="n">13 (7.2%)</td></tr>
-<tr><td>Unseen aspect / other</td><td class="n">6 (3.9%)</td><td class="n">6 (3.3%)</td></tr>
+<tr><th>Primary category</th><th class="n">ELECTRA lap.</th><th class="n">ELECTRA rest.</th><th class="n">RoBERTa lap.</th><th class="n">RoBERTa rest.</th><th class="n">Change</th></tr>
+<tr><td>Neutral boundary</td><td class="n">49</td><td class="n">51</td><td class="n">49</td><td class="n">61</td><td class="n">+10%</td></tr>
+<tr><td>Several opinions in the sentence</td><td class="n">26</td><td class="n">48</td><td class="n">18</td><td class="n">39</td><td class="n">−23%</td></tr>
+<tr><td>Negation near the aspect</td><td class="n">34</td><td class="n">27</td><td class="n">25</td><td class="n">22</td><td class="n">−23%</td></tr>
+<tr><td>Contrast marker</td><td class="n">22</td><td class="n">26</td><td class="n">18</td><td class="n">15</td><td class="n">−31%</td></tr>
+<tr><td>Comparative</td><td class="n">11</td><td class="n">9</td><td class="n">9</td><td class="n">7</td><td class="n">−20%</td></tr>
+<tr><td>Implicit opinion</td><td class="n">7</td><td class="n">13</td><td class="n">5</td><td class="n">6</td><td class="n">−45%</td></tr>
+<tr><td>Unseen aspect / other</td><td class="n">6</td><td class="n">6</td><td class="n">3</td><td class="n">4</td><td class="n">−42%</td></tr>
+<tr><td><b>Total</b></td><td class="n"><b>155</b></td><td class="n"><b>180</b></td><td class="n"><b>127</b></td><td class="n"><b>154</b></td><td class="n"><b>−16%</b></td></tr>
 </table>
-<div class="cap">Table 4. Polarity errors of the pair classifier by primary category.</div>
-<figure><img src="figures/errors.png" style="width:74%"><div class="cap">Figure 4. Share of polarity errors per primary category.</div></figure>
-<p>Tags overlap: of the 155 laptop errors, 115 involve the neutral class, 87 an aspect unseen in training and 78 no
-sentiment word near the aspect. The confusion matrices (Figure&nbsp;5) show the direction of the neutral errors: on
-laptops, 81 of the 169 neutral aspects are predicted as an opinion (47 negative, 34 positive), while only 34 opinions
-are predicted neutral. On restaurants, 71 neutral aspects are predicted positive. <b>The model over-reads
-opinions</b>: it attaches the sentiment of the sentence to aspects that are only mentioned.</p>
-<figure><img src="figures/confusion.png" style="width:66%"><div class="cap">Figure 5. Confusion matrices of the pair classifier (rows: gold).</div></figure>
+<div class="cap">Table 4. Polarity errors of the pair classifier by primary category (laptops: 638 aspects, restaurants: 1,120).</div>
+<figure><img src="figures/errors.png" style="width:72%"><div class="cap">Figure 4. Polarity errors per primary category, both domains summed. The larger encoder fixes scope errors, not neutral ones.</div></figure>
+<p><b>Scale fixes scope, not neutrality.</b> RoBERTa removes 16% of the errors, but unevenly: about a quarter of the errors on
+negation, contrast and multi-opinion sentences, nearly half of the implicit ones, and <i>none</i> of the neutral ones, which
+grow from 100 to 110 and become 39% of all errors. Linking an opinion to the right aspect is a skill that more pretraining
+provides; deciding whether a mention is an opinion at all is not. The confusion matrices (Figure&nbsp;5) show the direction:
+71 of the 169 neutral laptop aspects and 98 of the 196 neutral restaurant aspects are predicted as opinions. <b>The model
+over-reads opinions</b>: it attaches the sentiment of the sentence to aspects that are only mentioned.</p>
+<figure><img src="figures/confusion.png" style="width:64%"><div class="cap">Figure 5. Confusion matrices of the RoBERTa pair classifier (rows: gold).</div></figure>
 <table>
-<tr><th>Extraction errors</th><th class="n">Laptops (n = 173)</th><th class="n">Restaurants (n = 212)</th></tr>
-<tr><td>Boundary (overlaps a gold term)</td><td class="n">73 (42.2%)</td><td class="n">92 (43.4%)</td></tr>
-<tr><td>False negative (missed term)</td><td class="n">59 (34.1%)</td><td class="n">49 (23.1%)</td></tr>
-<tr><td>False positive (no gold term)</td><td class="n">41 (23.7%)</td><td class="n">71 (33.5%)</td></tr>
-<tr><td>… of which multi-word / unseen in training</td><td class="n">34.7% / 64.7%</td><td class="n">30.7% / 58.0%</td></tr>
+<tr><th>Extraction errors</th><th class="n">ELECTRA lap.</th><th class="n">ELECTRA rest.</th><th class="n">RoBERTa lap.</th><th class="n">RoBERTa rest.</th></tr>
+<tr><td>Boundary (overlaps a gold term)</td><td class="n">73 (42%)</td><td class="n">92 (43%)</td><td class="n">73 (48%)</td><td class="n">76 (47%)</td></tr>
+<tr><td>False negative (missed term)</td><td class="n">59 (34%)</td><td class="n">49 (23%)</td><td class="n">52 (34%)</td><td class="n">45 (28%)</td></tr>
+<tr><td>False positive (no gold term)</td><td class="n">41 (24%)</td><td class="n">71 (34%)</td><td class="n">26 (17%)</td><td class="n">41 (25%)</td></tr>
+<tr><td><b>Total</b></td><td class="n">173</td><td class="n">212</td><td class="n">151</td><td class="n">162</td></tr>
 </table>
-<div class="cap">Table 5. Extraction errors of the BIO tagger.</div>
+<div class="cap">Table 5. Extraction errors of the BIO tagger. Errors involve unseen terms in 49–65% of cases and multi-word terms in 27–36%.</div>
+<p>In extraction, the larger encoder removes mostly false positives (−40%) and some false negatives; boundary errors stay at
+about 75 per domain and become the largest category. It is the same pattern as for the neutral class: what remains is the
+ambiguous part of the annotation.</p>
 
 <h3>5.2 Qualitative analysis</h3>
-<p><b>Neutral boundary.</b> <span class="ex">"This laptop has only 2 USB ports, and they are both on the same side."</span>
-Gold: negative; predicted: neutral. The opinion is carried by <i>only</i> and by the pragmatic complaint, not by any
-sentiment word. Conversely, <span class="ex">"The reason why I choose apple MacBook because of their design and the aluminum
-casing"</span> is labelled positive for <i>aluminum casing</i> but predicted neutral: choosing a product <i>because of</i> a
-feature is an implicit endorsement. Several of these labels are debatable even for humans (<span class="ex">"Cons: Screen
-resolution."</span>, gold negative), which sets a ceiling on the neutral class.</p>
-<p><b>Negation.</b> <span class="ex">"Did not enjoy the new Windows 8 and touchscreen functions."</span> is predicted
-positive for <i>Windows 8</i>: the model reads <i>enjoy</i> and misses its scope. The reverse also happens:
-<span class="ex">"They don't just look good; they deliver excellent performance."</span> is predicted negative for
-<i>look</i>, although <i>don't just</i> intensifies a compliment. Negation errors thus come from scope, not from ignoring
-the negator.</p>
-<p><b>Several opinions and comparatives.</b> <span class="ex">"From the speed to the multi touch gestures this operating
-system beats Windows easily."</span> The model swaps the two polarities, positive for <i>Windows</i> and negative for
-<i>operating system</i>: it detects the comparison but not which side wins. Comparatives are rare (5–7% of errors) but
-almost always fail.</p>
-<p><b>Contrast.</b> <span class="ex">"Yes, that's a good thing, but it's made from aluminum that scratches easily."</span>
-is predicted positive for <i>aluminum</i>: the opinion before <i>but</i> leaks onto the aspect after it.</p>
-<p><b>Extraction.</b> Boundary errors mostly cut or extend multi-word terms (<i>battery</i> for <i>battery life</i>). Many
-"false positives" are arguably aspects the annotators did not mark (<span class="ex">"The battery life is excellent- 6-7
-hours without <u>charging</u>"</span>, <span class="ex">"Keyboard responds well to <u>presses</u>"</span>) or product and
-restaurant names (<i>Harumi Sushi</i>), which the guidelines exclude. Part of the measured error is therefore annotation
-convention rather than model failure.</p>
+<p><b>Errors fixed by scale.</b> ELECTRA-small predicts <span class="ex">"Did not enjoy the new Windows 8 and touchscreen
+functions"</span> as positive for <i>Windows 8</i> (it reads <i>enjoy</i> and misses its scope), and <span class="ex">"They
+don't just look good; they deliver excellent performance"</span> as negative for both aspects, although <i>don't just</i>
+intensifies a compliment. It labels <span class="ex">"This laptop has only 2 USB ports"</span> neutral, missing the complaint
+carried by <i>only</i>, and <i>aluminum casing</i> neutral in <span class="ex">"The reason why I choose apple MacBook because of
+their design and the aluminum casing"</span>, where choosing a product <i>because of</i> a feature is an implicit endorsement.
+RoBERTa gets all of these right.</p>
+<p><b>Errors that survive scale.</b> <span class="ex">"From the speed to the multi touch gestures this operating system beats
+Windows easily"</span>: both models predict <i>Windows</i> positive; they detect the comparison but not who loses it.
+<span class="ex">"Yes, that's a good thing, but it's made from aluminum that scratches easily"</span>: both predict
+<i>aluminum</i> positive, the opinion before <i>but</i> leaking onto the aspect after it. Among RoBERTa's neutral errors,
+<span class="ex">"I wanted a computer that was quite, fast, and that had overall great performance"</span> is predicted
+positive for <i>performance</i>: a wish is read as an evaluation. Others are debatable gold labels:
+<span class="ex">"There is no HDMI receptacle, nor is there an SD card slot"</span> is gold neutral for <i>SD card slot</i> and
+predicted negative, which many readers would accept, while <span class="ex">"Cons: Screen resolution."</span> is gold negative.
+Such cases set a ceiling on the neutral class.</p>
+<p><b>Extraction.</b> Boundary errors cut or extend multi-word terms (<i>battery</i> for <i>battery life</i>). Many "false
+positives" are arguably aspects the annotators did not mark (<span class="ex">"6-7 hours without <u>charging</u>"</span>,
+<span class="ex">"Keyboard responds well to <u>presses</u>"</span>) or product and restaurant names (<i>Harumi Sushi</i>), which
+the guidelines exclude. Part of the measured error is annotation convention rather than model failure.</p>
 
 <h3>5.3 Failure modes and insights</h3>
 <ul>
-<li><b>Over-reading opinions</b> on mentioned-only aspects is the largest failure; it suggests training signals that
-separate mention from evaluation (e.g. opinion-term extraction).</li>
-<li><b>Scope</b> is the common cause behind negation, contrast and multi-opinion errors: the model knows the sentiment
-words but not which aspect they attach to. Templated negations did not teach it (Section 4.3); syntax-aware models
-<a href="#r13">[13]</a> or natural multi-aspect training data <a href="#r14">[14]</a> are the better lever.</li>
-<li><b>Span boundaries</b> dominate extraction errors. A CRF, which only forbids incoherent tag sequences, did not reduce
-them: they are disagreements about term extent (<i>battery</i> vs <i>battery life</i>), partly annotation convention.</li>
-<li>Compared with TF-IDF, the transformer removes most errors on unseen aspects and implicit opinions (TF-IDF made 208
-laptop errors, 34% of them on the neutral boundary), but the neutral boundary remains the largest category for both.</li>
+<li><b>Over-reading opinions</b> on mentioned-only aspects is the largest and most stable failure (39% of RoBERTa's errors).
+It calls for training signals that separate mention from evaluation, such as opinion-term extraction, rather than a bigger
+encoder.</li>
+<li><b>Scope</b> (negation, contrast, several opinions) is what model size improves; templated augmentation did not.
+Syntax-aware models <a href="#r13">[13]</a> or natural multi-aspect data <a href="#r14">[14]</a> are the better levers.</li>
+<li><b>Span boundaries</b> are the stable extraction failure and are not fixed by a CRF; they reflect disagreement about term
+extent, partly annotation convention.</li>
+<li>Compared with TF-IDF (208 laptop errors), fine-tuned models remove most errors on unseen aspects and implicit opinions.</li>
 </ul>
 
 <h2>6. Discussion</h2>
-<p><b>Insights.</b> Pretraining plus fine-tuning, not architecture details, explains most of the gain: pooling, input
-encoding and domain mixing change results by one to three points, while freezing the encoder costs twenty-six. A shared
-encoder works for both sub-tasks once its loss weights reflect their difficulty. The benchmark itself limits what can be
-learned about aspect conditioning, because most sentences carry a single opinion.</p>
-<p><b>Limitations.</b> All fine-tuned results above use a 14M-parameter encoder trained on a CPU for five epochs; larger
-encoders are expected to score higher (we provide the GPU pipeline for RoBERTa-base). The test sets are small (638 and 1,120
-aspects), so differences of one or two points are within noise, as our intervals show. The data are English reviews from
-2014 in two domains; the error categories are assigned by heuristics and may misclassify some errors.</p>
-<p><b>Ethical considerations.</b> Aspect-level analysis can be used to manipulate reviews (e.g. generating fake reviews
-that target a competitor's weak aspects) or to monitor individuals' opinions at scale. Reviews are written by people who
-did not consent to this use; aggregated, non-identifying outputs should be preferred. The confidence scores shown in the
-demo are not calibrated and should not drive decisions alone, and models trained on 2014 product language may be biased
-against newer products and dialects.</p>
+<p><b>Insights.</b> Pretraining plus fine-tuning explains most of the gain: freezing the encoder costs 26–50 points, while
+input encoding, pooling and domain mixing move results by one to three. Model size changes which design choices pay off
+(span pooling, markers, class weights), so conclusions drawn on a small encoder should be re-checked on a larger one. The
+benchmark limits what an average can show: aspect conditioning matters only for the 16% of aspects in multi-opinion
+sentences, where its effect is large.</p>
+<p><b>Limitations.</b> The test sets are small (638 and 1,120 aspects), so differences of one or two points are within noise,
+as our intervals show. Hyperparameters follow each encoder's recipe and were not tuned per task; λ in particular should be.
+The data are English reviews from 2014 in two domains, and the error categories are assigned by heuristics that can
+misclassify some errors.</p>
+<p><b>Ethical considerations.</b> Aspect-level analysis can be misused to target a competitor's weak points with fake reviews
+or to monitor individuals' opinions at scale. Review authors did not consent to this use; aggregated, non-identifying outputs
+should be preferred. The confidence scores shown in the demo are not calibrated and should not drive decisions alone, and
+models trained on 2014 product language may be biased against newer products and other dialects of English.</p>
 
 <h2>7. Conclusion and Future Work</h2>
-<p><b>RQ1:</b> fine-tuned transformers beat lexicon and feature baselines on all three sub-tasks, by 10.6 to 25.1 points,
-all significant. <b>RQ2:</b> telling the model which aspect to judge matters only in sentences with several opinions
-(+5.6 points, not significant on 105 examples), and a sentence pair encodes it better than inline markers. <b>RQ3:</b> a
-joint model with one encoder reaches the best end-to-end F1 (61.8 on laptops, 69.3 on restaurants) when its tagging loss
-is weighted up. <b>RQ4:</b> the remaining errors are dominated by over-read neutral aspects, opinion scope (negation,
-contrast, several opinions) and span boundaries; a CRF and templated negations do not fix them, which points to data
-and model scale rather than output constraints. A prompted 1.5B LLM with three examples is a strong competitor on
-polarity (76.5 macro-F1 on laptops) but needs a GPU and cannot extract aspects. Future work: larger and
-review-adapted encoders, tuning λ on the development set and training the joint model longer, opinion-term extraction,
-evaluation on MAMS, calibration, and cross-lingual ABSA.</p>
+<p><b>RQ1:</b> fine-tuned transformers beat lexicon and feature baselines on all three sub-tasks by 14 to 27 points
+(p &lt; 0.001); RoBERTa-base adds 1–5 points over ELECTRA-small, and a prompted 1.5B LLM matches it only on laptop polarity.
+<b>RQ2:</b> knowing the aspect is decisive in multi-opinion sentences (+18.6 points) and irrelevant elsewhere; with a large
+encoder, pooling the aspect's own vectors is the best encoding. <b>RQ3:</b> one shared encoder reaches the best end-to-end F1
+(65.5 and 74.2) and the best polarity on gold aspects (80.5), provided its loss weight is tuned. <b>RQ4:</b> a larger encoder
+fixes scope errors but not the neutral boundary, which is the main remaining failure; a CRF and templated negations do not
+help. Future work: opinion-term extraction to separate mentions from evaluations, tuning λ and training the joint model
+longer, review-adapted encoders, evaluation on MAMS, and calibration.</p>
 
 <h2>References</h2>
 <ol class="refs">
@@ -378,10 +380,11 @@ evaluation on MAMS, calibration, and cross-lingual ABSA.</p>
 </ol>
 
 <h2 class="pb">Appendix A. Training curves and reproducibility</h2>
-<figure><img src="figures/curves.png" style="width:80%"><div class="cap">Figure 6. Development score per epoch. Single-task models flatten after epoch 4; the joint model is still improving at epoch 5.</div></figure>
+<figure><img src="figures/curves.png" style="width:86%"><div class="cap">Figure 6. Development score per epoch. Most models flatten after epoch 3–4; the joint models improve the longest.</div></figure>
 <div class="box"><b>Reproduce every number.</b> <code>pip install -r requirements.txt</code> ·
-<code>make data baselines experiments tables errors</code> · <code>make report</code> regenerates the figures and this PDF.
-RoBERTa-base and LLM runs: <code>notebooks/colab_train.ipynb</code>. Unit tests: <code>make test</code>.
+<code>make data baselines experiments tables errors</code> (ELECTRA-small, CPU) · <code>notebooks/colab_train.ipynb</code>
+(RoBERTa-base and the LLM, GPU, about 30 minutes on an A100) · <code>make report</code> regenerates the figures and this PDF from
+<code>results/</code>. Every run directory holds its configuration, metrics and test predictions. Tests: <code>make test</code>.
 Demo: <code>streamlit run app.py</code> or <code>docker run -p 8501:8501 nlp-project</code>.</div>
 </body>
 </html>

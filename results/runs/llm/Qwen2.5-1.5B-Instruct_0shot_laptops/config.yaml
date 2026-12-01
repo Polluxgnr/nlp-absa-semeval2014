@@ -1,0 +1,3 @@
+domain: laptops
+model_name: Qwen/Qwen2.5-1.5B-Instruct
+shots: 0

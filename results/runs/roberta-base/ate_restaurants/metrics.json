@@ -1,0 +1,40 @@
+{
+  "ate_precision": 0.8977272727272727,
+  "ate_recall": 0.9056437389770723,
+  "ate_f1": 0.9016681299385426,
+  "ate_f1_ci": [
+    0.8836143581980769,
+    0.9198589450481561
+  ],
+  "best_dev": 0.8877551020408163,
+  "best_epoch": 4,
+  "train_seconds": 39.7,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.2455,
+      "dev": 0.8463
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.0708,
+      "dev": 0.8771
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.0437,
+      "dev": 0.8825
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.0266,
+      "dev": 0.8878
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.019,
+      "dev": 0.8839
+    }
+  ],
+  "parameters": 124647939
+}

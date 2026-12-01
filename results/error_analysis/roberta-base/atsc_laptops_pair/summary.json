@@ -1,0 +1,61 @@
+{
+  "run": "results\\runs\\roberta-base\\atsc_laptops_pair",
+  "domain": "laptops",
+  "atsc": {
+    "errors": 127,
+    "evaluated": 638,
+    "by_category": {
+      "neutral_border": {
+        "n": 49,
+        "share": 0.386
+      },
+      "negation": {
+        "n": 25,
+        "share": 0.197
+      },
+      "contrast": {
+        "n": 18,
+        "share": 0.142
+      },
+      "mixed_polarity": {
+        "n": 18,
+        "share": 0.142
+      },
+      "comparative": {
+        "n": 9,
+        "share": 0.071
+      },
+      "implicit": {
+        "n": 5,
+        "share": 0.039
+      },
+      "unseen_aspect": {
+        "n": 2,
+        "share": 0.016
+      },
+      "other": {
+        "n": 1,
+        "share": 0.008
+      }
+    },
+    "tag_counts": {
+      "neutral_border": 105,
+      "unseen_aspect": 68,
+      "implicit": 67,
+      "mixed_polarity": 32,
+      "negation": 25,
+      "contrast": 23,
+      "comparative": 15,
+      "long_sentence": 15,
+      "other": 1
+    },
+    "confusions": {
+      "neutral->positive": 36,
+      "neutral->negative": 35,
+      "positive->neutral": 22,
+      "negative->neutral": 12,
+      "positive->negative": 11,
+      "negative->positive": 11
+    }
+  }
+}

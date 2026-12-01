@@ -1,7 +1,7 @@
 """Build the report: figures from the results files, then report.html -> report.pdf with headless Chrome.
 
 Every figure is regenerated from results/ so the PDF never disagrees with the numbers in the repository.
-Run from the project root:  python -m report.build_report [--tag electra-small]
+Run from the project root:  python -m report.build_report [--tag roberta-base]
 """
 
 from __future__ import annotations
@@ -25,7 +25,10 @@ ROOT = Path(__file__).resolve().parent
 FIG = ROOT / "figures"
 R = Path("results")
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False, "figure.dpi": 200})
-BLUE, GREY, RED, GREEN = "#2a5d9f", "#9aa4b2", "#b3362c", "#1d7a4a"
+BLUE, LIGHT, GREY, RED, GREEN = "#2a5d9f", "#86acd9", "#9aa4b2", "#b3362c", "#1d7a4a"
+ABLATIONS = {"sentence_only": "aspect not given", "marker": "inline marker", "span_pool": "span pooling",
+             "frozen": "frozen encoder", "class_weights": "class weights", "cross_domain": "train on restaurants",
+             "both_domains": "train on both domains", "negaug": "negation augmentation"}
 
 
 def fig_classes() -> None:
@@ -45,66 +48,88 @@ def fig_classes() -> None:
     fig.savefig(FIG / "classes.png")
 
 
-def fig_main(tag: str) -> None:
-    """Best baseline vs transformer on the three tasks, with 95% CIs."""
+def _metric(tag: str, run: str, key: str) -> float:
+    return json.loads((R / "runs" / tag / run / "metrics.json").read_text())[key]
+
+
+def _main_scores(tag: str, d: str) -> list[float]:
+    """Extraction F1, polarity macro-F1, end-to-end F1 of the configuration reported for this encoder."""
+    e2e_run = "abl_joint_laptops_lambda08" if (tag == "electra-small" and d == "laptops") else f"joint_{d}"
+    return [_metric(tag, f"ate_{d}", "ate_f1"), _metric(tag, f"atsc_{d}_pair", "macro_f1"),
+            _metric(tag, e2e_run, "e2e_f1")]
+
+
+def fig_main(tags: tuple[str, ...]) -> None:
+    """Best non-LLM baseline vs each fine-tuned encoder on the three tasks."""
     base = json.loads((R / "baselines.json").read_text())
-    rows = []
-    for d in ("laptops", "restaurants"):
-        ate = json.loads((R / "runs" / tag / f"ate_{d}" / "metrics.json").read_text())
-        atsc = json.loads((R / "runs" / tag / f"atsc_{d}_pair" / "metrics.json").read_text())
-        e2e_name = "abl_joint_laptops_lambda08" if d == "laptops" else "joint_restaurants"
-        e2e = json.loads((R / "runs" / tag / e2e_name / "metrics.json").read_text())
-        rows += [(f"Extraction\n{d}", base[d]["ate/feature_lr"]["f1"], ate["ate_f1"]),
-                 (f"Polarity\n{d}", base[d]["atsc/tfidf_lr"]["macro_f1"], atsc["macro_f1"]),
-                 (f"End-to-end\n{d}", base[d]["e2e/feature_lr+tfidf_lr"]["f1"], e2e["e2e_f1"])]
-    order = [0, 3, 1, 4, 2, 5]
-    labels = [rows[i][0] for i in order]
+    labels: list[str] = []
+    series: dict[str, list[float]] = {"best baseline": [], **{t: [] for t in tags}}
+    for k, task in enumerate(("Extraction", "Polarity", "End-to-end")):
+        for d in ("laptops", "restaurants"):
+            labels.append(f"{task}\n{d}")
+            series["best baseline"].append([base[d]["ate/feature_lr"]["f1"], base[d]["atsc/tfidf_lr"]["macro_f1"],
+                                            base[d]["e2e/feature_lr+tfidf_lr"]["f1"]][k])
+            for t in tags:
+                series[t].append(_main_scores(t, d)[k])
     x = np.arange(len(labels))
-    fig, ax = plt.subplots(figsize=(5.6, 2.2))
-    ax.bar(x - 0.18, [100 * rows[i][1] for i in order], 0.36, color=GREY, label="best baseline")
-    ax.bar(x + 0.18, [100 * rows[i][2] for i in order], 0.36, color=BLUE, label=f"{tag} (fine-tuned)")
-    for i, k in enumerate(order):
-        ax.text(x[i] + 0.18, 100 * rows[k][2] + 1, f"{100 * rows[k][2]:.1f}", ha="center", fontsize=6.5)
+    w = 0.8 / len(series)
+    fig, ax = plt.subplots(figsize=(5.8, 2.3))
+    for i, (name, vals) in enumerate(series.items()):
+        bars = ax.bar(x + (i - (len(series) - 1) / 2) * w, [100 * v for v in vals], w, color=[GREY, LIGHT, BLUE][i],
+                      label=name if i == 0 else f"{name} (fine-tuned)")
+        if i == len(series) - 1:
+            ax.bar_label(bars, fmt="%.1f", fontsize=5.8, padding=1)
     ax.set_xticks(x, labels, fontsize=7)
     ax.set_ylabel("F1 / macro-F1 (%)")
     ax.set_ylim(0, 100)
-    ax.legend(fontsize=7, frameon=False)
+    ax.legend(fontsize=6.5, frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     fig.tight_layout()
     fig.savefig(FIG / "main_results.png")
 
 
-def fig_ablations(tag: str) -> None:
-    """Δ macro-F1 of each ablation vs the main model, with paired-bootstrap 95% intervals."""
+def _ablation_deltas(tag: str) -> tuple[list[str], list[float], list[float], list[float]]:
+    """Δ macro-F1 of each ablation vs the main model, with two-sided paired-bootstrap 95% intervals."""
     main = read_jsonl(R / "runs" / tag / "atsc_laptops_pair" / "test_predictions.jsonl")
     ids = [r["id"] for r in main]
     gold = [r["gold"] for r in main]
     stat_main = macro_f1_stat(gold, [r["pred"] for r in main], ids)
-    names = {"sentence_only": "aspect not given", "marker": "inline marker", "span_pool": "span pooling",
-             "frozen": "frozen encoder", "class_weights": "class weights", "cross_domain": "train on restaurants",
-             "both_domains": "train on both domains", "negaug": "negation augmentation"}
     n = len(set(ids))
     rng = np.random.default_rng(0)
     boots = [rng.integers(0, n, n) for _ in range(1000)]
+    full = np.arange(n)
     labels, deltas, lo, hi = [], [], [], []
-    for key, label in names.items():
+    for key, label in ABLATIONS.items():
         p = R / "runs" / tag / f"abl_atsc_laptops_{key}" / "test_predictions.jsonl"
         if not p.exists():
             continue
         other = macro_f1_stat(gold, [r["pred"] for r in read_jsonl(p)], ids)
         diffs = [100 * (other(b) - stat_main(b)) for b in boots]
-        full = np.arange(n)
         labels.append(label)
         deltas.append(100 * (other(full) - stat_main(full)))
-        lo.append(np.quantile(diffs, 0.025))
-        hi.append(np.quantile(diffs, 0.975))
-    y = np.arange(len(labels))[::-1]
-    fig, ax = plt.subplots(figsize=(5.2, 2.4))
-    colors = [RED if h < 0 else (GREEN if lw > 0 else GREY) for lw, h in zip(lo, hi, strict=True)]
-    ax.errorbar(deltas, y, xerr=[np.array(deltas) - lo, np.array(hi) - deltas], fmt="none", ecolor=colors, elinewidth=1.4)
-    ax.scatter(deltas, y, color=colors, zorder=3, s=14)
+        lo.append(float(np.quantile(diffs, 0.025)))
+        hi.append(float(np.quantile(diffs, 0.975)))
+    return labels, deltas, lo, hi
+
+
+def fig_ablations(tags: tuple[str, ...]) -> None:
+    """One row per ablation, one point per encoder; the frozen RoBERTa (−50) is clipped and labelled."""
+    fig, ax = plt.subplots(figsize=(5.4, 2.7))
+    xmin = -30
+    labels: list[str] = []
+    for k, (tag, col) in enumerate(zip(tags, (LIGHT, BLUE), strict=False)):
+        labels, deltas, lo, hi = _ablation_deltas(tag)
+        y = np.arange(len(labels))[::-1] + (0.17 if k == 0 else -0.17)
+        d = np.clip(deltas, xmin + 0.5, None)
+        ax.errorbar(d, y, xerr=[np.clip(d - np.array(lo), 0, None), np.clip(np.array(hi) - d, 0, None)], fmt="o", ms=3.5, color=col,
+                    ecolor=col, elinewidth=1.2, label=tag)
+        for yi, di in zip(y, deltas, strict=True):
+            if di < xmin:
+                ax.annotate(f"{di:.1f} ←", xy=(xmin + 1.5, yi), fontsize=6.5, va="center", color=col)
     ax.axvline(0, color="black", lw=0.6)
-    ax.set_yticks(y, labels, fontsize=7.5)
+    ax.set_yticks(np.arange(len(labels))[::-1], labels, fontsize=7.5)
+    ax.set_xlim(xmin, 12)
     ax.set_xlabel("Δ macro-F1 vs main model (points, 95% paired bootstrap)")
+    ax.legend(fontsize=7, frameon=False, loc="lower right")
     fig.tight_layout()
     fig.savefig(FIG / "ablations.png")
 
@@ -122,40 +147,47 @@ def fig_confusion(tag: str) -> None:
         short = [p[:3] for p in POLARITIES]
         ax.set_xticks(range(3), short)
         ax.set_yticks(range(3), short)
-        ax.set_title(d, fontsize=8)
+        ax.set_title(f"{d} ({tag})", fontsize=8)
         ax.set_xlabel("predicted", fontsize=7)
     axes[0].set_ylabel("gold", fontsize=7)
     fig.tight_layout()
     fig.savefig(FIG / "confusion.png")
 
 
-def fig_errors(tag: str) -> None:
+def fig_errors(tags: tuple[str, ...]) -> None:
+    """Polarity errors per primary category (both domains summed) for each encoder: what scale fixes."""
     cats = ["neutral_border", "negation", "mixed_polarity", "contrast", "comparative", "implicit", "unseen_aspect", "other"]
     fig, ax = plt.subplots(figsize=(5.2, 2.0))
     width = 0.38
-    for k, (d, col) in enumerate((("laptops", BLUE), ("restaurants", GREY))):
-        s = json.loads((R / "error_analysis" / tag / f"atsc_{d}_pair" / "summary.json").read_text())["atsc"]["by_category"]
-        vals = [100 * s.get(c, {"share": 0})["share"] for c in cats]
-        ax.bar(np.arange(len(cats)) + (k - 0.5) * width, vals, width, color=col, label=d)
+    for k, (tag, col) in enumerate(zip(tags, (LIGHT, BLUE), strict=False)):
+        tot = dict.fromkeys(cats, 0)
+        for d in ("laptops", "restaurants"):
+            s = json.loads((R / "error_analysis" / tag / f"atsc_{d}_pair" / "summary.json").read_text())
+            for c in cats:
+                tot[c] += s["atsc"]["by_category"].get(c, {"n": 0})["n"]
+        ax.bar(np.arange(len(cats)) + (k - 0.5) * width, [tot[c] for c in cats], width, color=col,
+               label=f"{tag} ({sum(tot.values())} errors)")
     ax.set_xticks(range(len(cats)), [c.replace("_", "\n") for c in cats], fontsize=6.5)
-    ax.set_ylabel("% of polarity errors")
+    ax.set_ylabel("polarity errors")
     ax.legend(fontsize=7, frameon=False)
     fig.tight_layout()
     fig.savefig(FIG / "errors.png")
 
 
-def fig_curves(tag: str) -> None:
-    fig, ax = plt.subplots(figsize=(5.2, 2.0))
-    for name, label in [("atsc_laptops_pair", "polarity, laptops"), ("atsc_restaurants_pair", "polarity, restaurants"),
-                        ("ate_laptops", "extraction, laptops"), ("joint_laptops", "joint λ=0.5, laptops (E2E)"),
-                        ("abl_joint_laptops_lambda08", "joint λ=0.8, laptops (E2E)")]:
-        p = R / "runs" / tag / name / "metrics.json"
-        if p.exists():
-            h = json.loads(p.read_text())["history"]
-            ax.plot([e["epoch"] for e in h], [100 * e["dev"] for e in h], marker="o", ms=3, label=label)
-    ax.set_xlabel("epoch")
-    ax.set_ylabel("dev score (%)")
-    ax.legend(fontsize=6.5, frameon=False, ncol=2)
+def fig_curves(tags: tuple[str, ...]) -> None:
+    fig, axes = plt.subplots(1, len(tags), figsize=(5.6, 2.0), sharey=True, squeeze=False)
+    for ax, tag in zip(axes[0], tags, strict=True):
+        for name, label in [("atsc_laptops_pair", "polarity, lap."), ("atsc_restaurants_pair", "polarity, rest."),
+                            ("ate_laptops", "extraction, lap."), ("joint_laptops", "joint E2E, lap."),
+                            ("joint_restaurants", "joint E2E, rest.")]:
+            p = R / "runs" / tag / name / "metrics.json"
+            if p.exists():
+                h = json.loads(p.read_text())["history"]
+                ax.plot([e["epoch"] for e in h], [100 * e["dev"] for e in h], marker="o", ms=2.5, label=label)
+        ax.set_title(tag, fontsize=8)
+        ax.set_xlabel("epoch")
+    axes[0][0].set_ylabel("dev score (%)")
+    axes[0][-1].legend(fontsize=5.8, frameon=False)
     fig.tight_layout()
     fig.savefig(FIG / "curves.png")
 
@@ -168,10 +200,11 @@ def chrome() -> str:
     raise SystemExit("Chrome/Chromium not found: open report/report.html and print it to PDF.")
 
 
-def main(tag: str) -> None:
+def main(tag: str, small: str = "electra-small") -> None:
     FIG.mkdir(exist_ok=True)
-    for f in (fig_classes, lambda: fig_main(tag), lambda: fig_ablations(tag), lambda: fig_confusion(tag),
-              lambda: fig_errors(tag), lambda: fig_curves(tag)):
+    tags = (small, tag) if (R / "runs" / tag).exists() and tag != small else (small,)
+    for f in (fig_classes, lambda: fig_main(tags), lambda: fig_ablations(tags), lambda: fig_confusion(tags[-1]),
+              lambda: fig_errors(tags), lambda: fig_curves(tags)):
         f()
         plt.close("all")
     html, pdf = ROOT / "report.html", ROOT / "report.pdf"
@@ -183,5 +216,5 @@ def main(tag: str) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tag", default="electra-small")
+    parser.add_argument("--tag", default="roberta-base", help="main encoder (electra-small is always shown beside it)")
     main(parser.parse_args().tag)

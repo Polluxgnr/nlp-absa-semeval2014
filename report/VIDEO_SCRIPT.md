@@ -1,4 +1,4 @@
-# Script de la vidéo · 11 minutes (le sujet demande 10 à 15)
+# Script de la vidéo · 11 minutes 20 (le sujet demande 10 à 15)
 
 Ce script est écrit comme on parle, avec des phrases simples. Ne le lis pas mot à mot : lis-le deux
 ou trois fois, puis dis-le avec tes mots. Le prof pose des questions après, il faut que tu puisses
@@ -8,13 +8,14 @@ expliquer chaque phrase.
 - 🗣️ = ce qu'on dit
 - ⏱️ = le temps à viser
 
-Tous les chiffres viennent de `results/tables.md` (modèle ELECTRA-small, entraîné sur CPU).
+Tous les chiffres viennent de `results/tables_roberta-base.md` (RoBERTa-base, GPU) et de `results/tables.md`
+(ELECTRA-small, CPU). Le rapport (`report.pdf`) contient les mêmes chiffres.
 
 ### Avant d'enregistrer
 
 1. Lancer la démo : `streamlit run app.py`, choisir **laptops** et **transformer**, cliquer une fois sur Analyse
    pour que le modèle soit chargé.
-2. Ouvrir dans des onglets : le repo GitHub, `results/tables.md`, `results/error_analysis/electra-small/atsc_laptops_pair/summary.md`,
+2. Ouvrir dans des onglets : le repo GitHub, `report.pdf` (tableaux 2, 3 et 4, figure 4), `results/tables_roberta-base.md`,
    `models/advanced.py`, le README à la section **Design choices**.
 3. Zoom du navigateur à 125 %, notifications coupées.
 4. Enregistrer avec OBS ou `Win + Alt + R`.
@@ -112,98 +113,96 @@ Tous les chiffres viennent de `results/tables.md` (modèle ELECTRA-small, entra�
 
 ## 4. Les résultats (⏱️ 4:30 → 6:30)
 
-🎬 `results/tables.md`, le premier tableau (polarité).
+🎬 `report.pdf`, tableau 2.
 
 🗣️
-> Voici les résultats sur le test. Pour la polarité, sur les ordinateurs, la meilleure baseline fait
-> 60,4 de macro-F1. Le transformer fait **70,9**. Sur les restaurants, on passe de 64,4 à **75,9**.
+> J'ai entraîné chaque modèle avec deux encodeurs. Un petit, ELECTRA-small, 14 millions de paramètres, qui tourne sur
+> mon ordinateur. Et un plus gros, RoBERTa-base, 125 millions, sur un GPU de Google Colab. Les deux utilisent
+> exactement le même code : seule la configuration change.
 >
-> Mais une différence de score ne suffit pas, il faut savoir si elle est réelle. Entre crochets, c'est
-> l'intervalle de confiance à 95 %. Je l'obtiens par bootstrap : je tire au hasard des phrases du test
-> mille fois et je recalcule le score. Je tire des phrases entières, pas des aspects un par un, parce que
-> les aspects d'une même phrase ne sont pas indépendants.
+> Pour la polarité, sur les ordinateurs, la meilleure baseline fait 60,4 de macro-F1. RoBERTa fait **76,3**. Sur les
+> restaurants, on passe de 64,4 à **78,4**.
 >
-> Et pour comparer deux modèles, je fais un bootstrap **apparié** : les deux modèles sont évalués sur
-> exactement les mêmes phrases tirées. Ici p est inférieur à 0,001. Le gain est donc significatif.
-
-🎬 Descendre au tableau **extraction**, puis **end-to-end**.
-
-> Pour trouver les aspects, le gain est encore plus grand : de 57,8 à **82,9** de F1 sur les ordinateurs.
-> Le modèle trouve des aspects qu'il n'a jamais vus à l'entraînement : sur les 283 aspects nouveaux du
-> test, il en retrouve 193. Une liste de mots, par définition, n'en trouve aucun.
+> Mais une différence de score ne suffit pas, il faut savoir si elle est réelle. Entre crochets, c'est l'intervalle de
+> confiance à 95 %. Je l'obtiens par bootstrap : je tire au hasard des phrases du test mille fois et je recalcule le
+> score. Je tire des phrases entières, pas des aspects un par un, parce que les aspects d'une même phrase ne sont pas
+> indépendants. Pour comparer deux modèles, je fais un bootstrap **apparié** : les deux sont évalués sur les mêmes
+> phrases tirées. Ici p est inférieur à 0,001 : le gain est significatif.
 >
-> Et sur la tâche complète, où il faut trouver l'aspect **et** sa bonne polarité, on passe de 40,8 à **61,8**
-> sur les ordinateurs, et de 57,2 à **69,3** sur les restaurants.
+> Pour trouver les aspects, on passe de 57,8 à **84,2** de F1 sur les ordinateurs, et à **90,2** sur les restaurants.
+> Une liste de mots ne peut pas trouver un aspect jamais vu ; le transformer, si. Et sur la tâche complète, trouver
+> l'aspect **et** sa polarité, on passe de 40,8 à **65,5**, et de 57,2 à **74,2**.
+>
+> Le petit modèle garde entre 93 et 98 % de ces scores, avec neuf fois moins de paramètres. Sur CPU, c'est un très
+> bon compromis.
 
-🎬 Remonter aux deux lignes **LLM** du tableau polarité.
+🎬 Les deux lignes **LLM** du tableau.
 
 > J'ai aussi testé un LLM, Qwen, 1,5 milliard de paramètres, sans aucun entraînement : je lui donne la phrase et
 > l'aspect, il répond un mot. Sans exemple, il fait 62. Avec trois exemples dans le prompt, il monte à **76,5** sur
-> les ordinateurs : c'est mieux que notre petit modèle. Mais sur les restaurants, il fait 70,4, en dessous de nos 75,9.
-> Il faut aussi voir le coût : il est cent fois plus gros, il lui faut un GPU, et il ne sait pas trouver les
-> aspects tout seul. Ce que je retiens : les trois exemples font +15 points. Le prompt compte moins que les exemples.
+> les ordinateurs : autant que RoBERTa. Mais sur les restaurants, il reste 8 points en dessous. Il est douze fois
+> plus gros, et il ne sait pas trouver les aspects tout seul. Ce que je retiens : les trois exemples valent 15 points.
 
-## 5. Les ablations (⏱️ 6:30 → 7:30)
+## 5. Les ablations (⏱️ 6:30 → 8:00)
 
-🎬 Le tableau **Ablations** de `results/tables.md`.
-
-🗣️
-> Une ablation, c'est changer **un seul** élément et regarder ce que ça coûte. Tout le reste ne bouge pas.
->
-> Le résultat le plus fort : si je gèle l'encodeur et que j'entraîne seulement la tête, je perds **26 points**.
-> Donc le gain vient vraiment du fine-tuning, pas seulement du pré-entraînement.
->
-> Celui qui m'a surpris : si je ne donne pas l'aspect au modèle, je ne perds qu'un point, et ce n'est pas
-> significatif. Alors j'ai regardé plus loin. Sur les phrases qui ne contiennent qu'une opinion, savoir quel aspect
-> juger ne sert à rien : la réponse est la même pour tous. Sur les 105 aspects des phrases qui mélangent des opinions,
-> le modèle qui connaît l'aspect gagne 5,6 points. C'est le bon sens, mais avec seulement 105 exemples, ce n'est pas
-> significatif. Je le dis comme ça dans le rapport, sans exagérer.
->
-> Pour le modèle joint, le poids entre les deux tâches compte beaucoup. Avec un poids de 0,5, il trouve moins bien
-> les aspects que le modèle seul. En mettant 0,8 sur l'étiquetage, on gagne **5 points** sur la tâche complète.
->
-> Enfin, avec trois seeds différentes, le score varie de plus ou moins 0,4 point. Donc je n'interprète pas les écarts
-> plus petits que ça.
-
-## 6. L'analyse d'erreurs (⏱️ 7:30 → 9:30)
-
-🎬 `results/error_analysis/electra-small/atsc_laptops_pair/summary.md`, le tableau des catégories.
+🎬 `report.pdf`, tableau 3 et figure 3.
 
 🗣️
-> Ensuite, j'ai regardé **toutes** les erreurs du test : 155 erreurs de polarité sur 638 aspects pour les
-> ordinateurs. Je les ai classées avec des règles : négation, contraste, comparaison, phrase avec plusieurs
-> opinions, frontière du neutre, et aspect jamais vu.
+> Une ablation, c'est changer **un seul** élément et regarder ce que ça coûte. Je les ai faites avec les deux
+> encodeurs, et c'est là que ça devient intéressant, parce que certaines conclusions changent avec la taille.
 >
-> La première cause, c'est le **neutre**, presque un tiers des erreurs. Par exemple : *« This laptop has
-> only 2 USB ports »*. L'annotateur dit négatif, à cause du mot « only ». Le modèle dit neutre, parce que
-> c'est écrit comme une simple information. Ici, même un humain peut hésiter.
+> Le résultat le plus fort : si je gèle l'encodeur et que j'entraîne seulement la tête, je perds 26 points avec le
+> petit modèle, et **50** avec RoBERTa, qui tombe presque au niveau de « toujours positif ». Le gain vient du
+> fine-tuning.
 >
-> La deuxième cause, c'est la **négation**, 22 % des erreurs. *« Did not enjoy the new Windows 8 »* : le
-> modèle voit « enjoy » et répond positif. Il rate le « not ». À l'inverse, dans *« They don't just look
-> good »*, il voit « don't » et répond négatif, alors que c'est un compliment.
+> Celui qui m'a le plus appris : si je ne donne pas l'aspect au modèle, je ne perds qu'un point en moyenne. Au début,
+> ça m'a surpris. Alors j'ai séparé les phrases. Dans une phrase avec une seule opinion, tous les aspects ont la même
+> polarité : savoir lequel juger ne sert à rien. Mais sur les 105 aspects des phrases qui mélangent les opinions,
+> RoBERTa qui connaît l'aspect gagne **18,6 points**, avec p inférieur à 0,001. C'est exactement là que l'analyse par
+> aspect sert. La moyenne le cachait, parce que ces phrases sont rares dans SemEval.
 >
-> Troisième cause : les phrases avec **plusieurs opinions**. *« This operating system beats Windows easily »* :
-> le système est positif, Windows est négatif, et le modèle inverse les deux.
+> Autre chose qui change avec la taille : avec RoBERTa, faire la moyenne des vecteurs de l'aspect marche mieux que le
+> premier token, plus 3 points. La tête de polarité du modèle joint fait justement ça, et elle atteint **80,5**, notre
+> meilleur score de polarité.
 >
-> Pour l'extraction, 42 % des erreurs sont des erreurs de **frontière** : le modèle trouve « battery » au lieu
-> de « battery life ». Et en lisant les fausses alertes, j'ai vu que certaines sont de vrais aspects que
-> les annotateurs n'ont pas marqués, comme « charging ». Une partie des erreurs vient donc des données.
->
-> Cette analyse m'a donné deux idées, que j'ai testées. Et honnêtement, **aucune n'a marché**.
->
-> D'abord une couche CRF, qui choisit la meilleure suite d'étiquettes, pour les frontières. Résultat : 82,8 au lieu
-> de 82,9, rien ne change. Pourquoi ? Le modèle ne produisait déjà presque jamais de suite invalide. Le vrai problème,
-> c'est de savoir si « life » fait partie de l'aspect, et ça, un CRF ne le sait pas.
->
-> Ensuite, des exemples avec négation : je prends « the screen is great » et je crée « the screen is not great »,
-> étiqueté négatif. Résultat : on **perd** 3 points sur les ordinateurs et 5 sur les restaurants. En regardant les
-> erreurs, j'ai compris : le modèle a appris un raccourci, « not » égale négatif. Il se trompe plus souvent sur des
-> aspects positifs. Et les vraies négations ne ressemblent pas à mon modèle de phrase.
->
-> Un résultat négatif bien expliqué, c'est aussi un résultat : ça montre que la suite, ce sont de meilleures
-> données ou un modèle plus gros, pas des règles.
+> Pour le modèle joint, le poids entre les deux tâches compte : 0,8 aide le petit modèle, mais pas RoBERTa. Il faut
+> donc le régler pour chaque encodeur. Et avec trois seeds, le score varie de moins d'un point : je n'interprète pas
+> les écarts plus petits.
 
-## 7. La démo (⏱️ 9:30 → 10:40)
+## 6. L'analyse d'erreurs (⏱️ 8:00 → 9:50)
+
+🎬 `report.pdf`, tableau 4 et figure 4.
+
+🗣️
+> Ensuite, j'ai classé **toutes** les erreurs du test, pour les deux modèles : 335 erreurs de polarité pour le petit,
+> 281 pour RoBERTa. Je les classe avec des règles : négation, contraste, comparaison, phrase avec plusieurs opinions,
+> frontière du neutre.
+>
+> Et la comparaison est très parlante. Le gros modèle corrige environ un quart des erreurs de négation et de
+> contraste. Par exemple *« Did not enjoy the new Windows 8 »* : le petit modèle voit « enjoy » et répond positif,
+> RoBERTa répond négatif. Pareil pour *« They don't just look good »*, qui est un compliment.
+>
+> Mais il ne corrige **aucune** erreur sur le neutre : elles passent de 100 à 110, c'est maintenant 39 % des erreurs.
+> Le modèle voit une opinion là où l'aspect est juste mentionné. Par exemple : *« I wanted a computer with great
+> performance »*. C'est un souhait, pas un avis, mais le modèle répond positif. Et parfois c'est l'annotation qui est
+> discutable : *« there is no SD card slot »* est annoté neutre.
+>
+> Ce qui résiste aussi : les comparaisons. *« This operating system beats Windows easily »* : les deux modèles disent
+> que Windows est positif. Ils voient la comparaison, pas qui la perd.
+>
+> Pour l'extraction, presque la moitié des erreurs sont des erreurs de **frontière** : « battery » au lieu de
+> « battery life ». Le gros modèle ne les corrige pas non plus.
+>
+> Cette analyse m'a donné deux idées, que j'ai testées. Et honnêtement, **aucune n'a marché**. D'abord une couche CRF,
+> codée nous-mêmes, pour les frontières : entre −0,1 et +1,2 point, jamais significatif. Le modèle ne produisait déjà
+> presque jamais de suite d'étiquettes invalide ; le vrai problème, c'est de savoir si « life » fait partie de
+> l'aspect. Ensuite des exemples avec négation : je transforme « the screen is great » en « the screen is not great »,
+> étiqueté négatif. Le petit modèle **perd** 3 à 5 points : il apprend un raccourci, « not » égale négatif. RoBERTa ne
+> tombe pas dans le piège, mais ne gagne rien non plus.
+>
+> Un résultat négatif bien expliqué, c'est aussi un résultat : la suite, ce sont de meilleures données, pas des règles.
+
+## 7. La démo (⏱️ 9:50 → 10:50)
 
 🎬 Retour sur la démo. Faire les actions dans cet ordre.
 
@@ -221,16 +220,16 @@ Tous les chiffres viennent de `results/tables.md` (modèle ELECTRA-small, entra�
 5. 🎬 Revenir au premier onglet, vider la zone de texte, cliquer sur Analyse.
    > Si le texte est vide, le modèle ne plante pas : il affiche un message clair.
 
-## 8. Conclusion (⏱️ 10:40 → 11:00)
+## 8. Conclusion (⏱️ 10:50 → 11:20)
 
 🎬 La page du repo GitHub.
 
 🗣️
 > Pour conclure : les transformers battent nettement les baselines sur les trois tâches, et le gain est
-> significatif. Le fine-tuning est l'élément clé, et le modèle joint doit donner plus de poids à l'étiquetage.
-> Les erreurs restantes viennent surtout du neutre, de la négation et des phrases avec plusieurs opinions. Les deux
-> corrections testées, le CRF et les négations générées, n'aident pas, et on a compris pourquoi. Et un LLM avec trois
-> exemples est un concurrent sérieux pour la polarité, mais pas pour trouver les aspects.
+> significatif. Le fine-tuning est l'élément clé. Donner l'aspect au modèle est essentiel dans les phrases à plusieurs
+> opinions. Un modèle plus gros corrige les erreurs de portée, comme la négation, mais pas la frontière du neutre :
+> c'est la vraie difficulté qui reste. Et un LLM avec trois exemples est un concurrent sérieux pour la polarité, mais
+> pas pour trouver les aspects.
 >
 > Tout le projet se relance depuis le repo : configuration, tests, Docker et intégration continue. Merci.
 
@@ -246,7 +245,10 @@ Tous les chiffres viennent de `results/tables.md` (modèle ELECTRA-small, entra�
 | Pourquoi tirer des phrases et pas des aspects ? | Les aspects d'une même phrase partagent le contexte, ils ne sont pas indépendants. |
 | Comment passe-t-on des morceaux de mots aux mots ? | Avec les positions en caractères du tokenizer, puis on étend jusqu'aux limites du mot. |
 | Pourquoi donner les vrais aspects à la tête de polarité pendant l'entraînement ? | Au début, les aspects prédits sont faux : la tête apprendrait du bruit. Au test, elle reçoit les aspects prédits. |
-| Pourquoi le modèle joint trouve-t-il moins bien les aspects que le modèle seul (73,6 contre 82,9) ? | Probablement deux raisons : l'encodeur est partagé avec la polarité, et on choisit son époque sur la tâche complète, pas sur l'extraction. Il progressait encore à la 5e époque, donc plus d'époques aideraient. |
+| Pourquoi le modèle joint trouve-t-il moins bien les aspects que le modèle seul (77,7 contre 84,2 avec RoBERTa) ? | L'encodeur est partagé avec la polarité, et on choisit son époque sur la tâche complète, pas sur l'extraction. En échange, sa polarité est meilleure (80,5 contre 76,3). |
 | Limites de l'explication par occlusion ? | Un calcul par mot, donc c'est lent ; et si deux mots disent la même chose, enlever l'un ne change presque rien. |
 | Que feriez-vous avec plus de temps ? | Plus d'époques pour le modèle joint, régler λ sur la validation, tester sur MAMS (fait pour les phrases à plusieurs opinions), et d'autres langues. |
-| Pourquoi le modèle sans aspect fait-il presque aussi bien ? | La plupart des phrases n'ont qu'une opinion : l'aspect ne change rien. La différence n'apparaît que sur les phrases mélangées. |
+| Pourquoi le modèle sans aspect fait-il presque aussi bien ? | La plupart des phrases n'ont qu'une opinion : l'aspect ne change rien. Sur les phrases mélangées, l'écart est de 18,6 points avec RoBERTa. |
+| Pourquoi RoBERTa ne corrige-t-il pas le neutre ? | Décider si une mention est un avis dépend de l'intention (souhait, fait, plainte) et des conventions d'annotation, pas seulement de la langue. Plus de pré-entraînement n'aide pas. |
+| Le LLM fait aussi bien que RoBERTa, pourquoi ne pas l'utiliser ? | Seulement sur les laptops ; il est 12 fois plus gros, il faut un GPU, et il ne sait pas extraire les aspects. |
+| Pourquoi le CRF n'aide pas ? | Le softmax ne produisait presque jamais de suite invalide. Les erreurs de frontière portent sur l'étendue du terme, pas sur la cohérence des étiquettes. |

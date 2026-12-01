@@ -1,0 +1,24 @@
+{
+  "run": "results\\runs\\roberta-base\\joint_restaurants",
+  "domain": "restaurants",
+  "ate": {
+    "errors": 261,
+    "evaluated": 1134,
+    "by_category": {
+      "boundary": {
+        "n": 125,
+        "share": 0.479
+      },
+      "false_positive": {
+        "n": 91,
+        "share": 0.349
+      },
+      "false_negative": {
+        "n": 45,
+        "share": 0.172
+      }
+    },
+    "multiword_share": 0.203,
+    "unseen_share": 0.559
+  }
+}

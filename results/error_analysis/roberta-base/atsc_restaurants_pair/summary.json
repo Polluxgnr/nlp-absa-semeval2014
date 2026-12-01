@@ -1,0 +1,61 @@
+{
+  "run": "results\\runs\\roberta-base\\atsc_restaurants_pair",
+  "domain": "restaurants",
+  "atsc": {
+    "errors": 154,
+    "evaluated": 1120,
+    "by_category": {
+      "neutral_border": {
+        "n": 61,
+        "share": 0.396
+      },
+      "mixed_polarity": {
+        "n": 39,
+        "share": 0.253
+      },
+      "negation": {
+        "n": 22,
+        "share": 0.143
+      },
+      "contrast": {
+        "n": 15,
+        "share": 0.097
+      },
+      "comparative": {
+        "n": 7,
+        "share": 0.045
+      },
+      "implicit": {
+        "n": 6,
+        "share": 0.039
+      },
+      "other": {
+        "n": 3,
+        "share": 0.019
+      },
+      "unseen_aspect": {
+        "n": 1,
+        "share": 0.006
+      }
+    },
+    "tag_counts": {
+      "neutral_border": 133,
+      "implicit": 93,
+      "unseen_aspect": 65,
+      "mixed_polarity": 58,
+      "contrast": 22,
+      "negation": 22,
+      "long_sentence": 16,
+      "comparative": 8,
+      "other": 3
+    },
+    "confusions": {
+      "neutral->positive": 70,
+      "neutral->negative": 28,
+      "negative->neutral": 20,
+      "positive->neutral": 15,
+      "negative->positive": 12,
+      "positive->negative": 9
+    }
+  }
+}

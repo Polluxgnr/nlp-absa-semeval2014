@@ -31,32 +31,32 @@ error is categorised, and two fixes aimed at the largest error categories (CRF, 
 
 ## Results at a glance
 
-Test sets, %, ELECTRA-small (14M parameters) fine-tuned on CPU. 95% CIs resample test sentences. Full tables:
-[`results/tables.md`](results/tables.md); RoBERTa-base (GPU): [`results/tables_roberta-base.md`](results/tables_roberta-base.md).
+Test sets, %. 95% CIs resample test sentences; every fine-tuned model beats the best non-LLM baseline with p < 0.001.
+Full tables: [`results/tables_roberta-base.md`](results/tables_roberta-base.md) (GPU) and
+[`results/tables.md`](results/tables.md) (CPU).
 
-| Task | Best baseline | Transformer | Gain (p) |
+| Task (laptops / restaurants) | Best baseline | ELECTRA-small, 14M, CPU | **RoBERTa-base, 125M, GPU** |
 |---|---|---|---|
-| Extraction, laptops (span F1) | 57.8 (feature LR) | **82.9** [79.6, 85.9] | +25.1 (<0.001) |
-| Extraction, restaurants | 73.2 | **87.2** [85.1, 89.2] | +14.0 (<0.001) |
-| Polarity, laptops (macro-F1) | 60.4 (TF-IDF LR) | **70.9** [66.3, 75.4] | +10.6 (<0.001) |
-| Polarity, restaurants | 64.4 | **75.9** [72.1, 79.5] | +11.5 (<0.001) |
-| End-to-end, laptops (F1) | 40.8 (pipeline) | **61.8** [57.5, 65.9] (joint, λ = 0.8) | +21.0 |
-| End-to-end, restaurants | 57.2 | **69.3** [66.3, 72.3] (joint, λ = 0.5) | +12.1 |
-| Implicit categories, restaurants | – | detection F1 **88.9**, polarity acc. 86.8 | – |
+| Extraction, span F1 | 57.8 / 73.2 | 82.9 / 87.2 | **84.2 / 90.2** (85.4 with a CRF) |
+| Polarity, macro-F1 | 60.4 / 64.4 | 70.9 / 75.9 | **76.3 / 78.4** (79.3 span pooling) |
+| End-to-end F1 (joint model) | 40.8 / 57.2 | 61.8 / 69.3 | **65.5 / 74.2** |
+| Implicit categories (restaurants), detection F1 | – | 88.9 | **92.1** |
+| Prompted LLM Qwen2.5-1.5B, polarity, 0 / 3-shot | 61.8 / 62.6 → 76.5 / 70.4 | | |
 
-Prompted LLM (Qwen2.5-1.5B-Instruct, no training, A100) on polarity: 0-shot 61.8 / 62.6, **3-shot 76.5** / 70.4
-macro-F1 (laptops / restaurants). With three examples it beats our 14M model on laptops and loses on restaurants.
-
-Three findings worth knowing before reading further:
-1. **Fine-tuning is what matters**: freezing the encoder costs 25.7 macro-F1 points.
-2. **The joint model needs the right loss weight**: with λ = 0.5 its extraction lags the single-task tagger (73.6 vs
-   82.9 on laptops); weighting tagging more (λ = 0.8) lifts extraction to 81.2 and end-to-end F1 from 56.7 to 61.8.
-3. **Telling the model which aspect to judge helps where it should, but our test set is too small to prove it**: on the
-   105 laptop aspects in sentences mixing opinions, the pair input beats the aspect-blind model by 5.6 macro-F1
-   (p = 0.14); on single-opinion sentences the two are equal.
-4. **Our two error-driven fixes did not work, and we know why**: a CRF changes extraction by ±0.2 F1 (boundary errors
-   are about term extent, not invalid tag sequences); templated negations lower macro-F1 by 3–5 points because the
-   model learns "not ⇒ negative".
+What we learned:
+1. **Fine-tuning is what matters**: freezing the encoder costs 26 (ELECTRA) to 50 (RoBERTa) macro-F1 points.
+2. **Knowing the aspect is decisive where ABSA differs from sentence sentiment**: on the 105 laptop aspects in
+   sentences mixing opinions, the pair input beats the aspect-blind model by **+18.6** (RoBERTa, p < 0.001); on
+   single-opinion sentences the two are equal, so the average gap is only 1.3.
+3. **Size changes which design wins**: with RoBERTa, pooling the aspect's own vectors beats the first-token vector
+   (+3.0, p = 0.04), and the joint model's span-pooled polarity head reaches **80.5** on laptops.
+4. **One encoder can do both tasks**, but its loss weight λ must be tuned per encoder (0.8 helps ELECTRA, hurts RoBERTa).
+5. **A larger encoder fixes scope errors (negation, contrast: −23 to −31%), not neutral ones (+10%)**: over-reading
+   opinions on aspects that are only mentioned is the main remaining failure.
+6. **A 1.5B LLM with three examples matches RoBERTa on laptop polarity only** (76.5 vs 76.3; 70.4 vs 78.4 on
+   restaurants), at 12× the size and without extraction.
+7. **Our two error-driven fixes did not work, and we know why**: a CRF moves extraction by −0.1 to +1.2 (n.s.);
+   templated negations hurt the small model (it learns "not ⇒ negative") and leave RoBERTa unchanged.
 
 ## Installation
 
@@ -203,7 +203,9 @@ Ablations (laptops polarity, macro-F1, Δ vs main, paired bootstrap p):
 | Trained on both domains | 72.1 | +1.1 | 0.71 (not better) |
 | Negation augmentation (+39 examples) | 68.1 | −2.8 | n.s. (restaurants: 71.2, −4.7) |
 
-Extraction with a CRF layer: 82.8 vs 82.9 F1 (laptops), 87.4 vs 87.2 (restaurants): no change.
+ELECTRA-small above; the RoBERTa-base ablations are in
+[`results/tables_roberta-base.md`](results/tables_roberta-base.md) and compared side by side in the report (Table 3).
+Extraction with a CRF layer: −0.1 to +1.2 F1 across encoders and domains, never significant.
 
 ## Error analysis
 
@@ -211,21 +213,22 @@ Extraction with a CRF layer: 82.8 vs 82.9 F1 (laptops), 87.4 vs 87.2 (restaurant
 matching tags), writes a CSV per run for manual review and a summary with examples
 ([`results/error_analysis/`](results/error_analysis/)).
 
-| Polarity errors (primary category) | Laptops (155 of 638) | Restaurants (180 of 1,120) |
-|---|---|---|
-| Neutral boundary (gold or prediction neutral) | 31.6% | 28.3% |
-| Negation near the aspect | 21.9% | 15.0% |
-| Several opinions in the sentence | 16.8% | 26.7% |
-| Contrast ("but", "however") | 14.2% | 14.4% |
-| Comparative ("than", "better") | 7.1% | 5.0% |
-| Implicit opinion (no sentiment word nearby) | 4.5% | 7.2% |
+| Polarity errors (primary category, both domains) | ELECTRA-small (335) | RoBERTa-base (281) | Change |
+|---|---|---|---|
+| Neutral boundary (gold or prediction neutral) | 100 | 110 | +10% |
+| Several opinions in the sentence | 74 | 57 | −23% |
+| Negation near the aspect | 61 | 47 | −23% |
+| Contrast ("but", "however") | 48 | 33 | −31% |
+| Comparative ("than", "better") | 20 | 16 | −20% |
+| Implicit opinion (no sentiment word nearby) | 20 | 11 | −45% |
 
-Examples: *"This laptop has only 2 USB ports"* (gold negative, predicted neutral: the opinion is in "only");
-*"Did not enjoy the new Windows 8"* (predicted positive: the negation is missed); *"this operating system beats Windows
-easily"* (the two aspects' polarities are swapped). In extraction, 42% of errors are **boundary** errors ("battery"
-for "battery life"), and some "false positives" are plausible aspects the annotators did not mark ("charging",
-"presses"). These categories motivated the CRF layer and the negation augmentation. Neither helped: with
-augmentation, negation-tagged errors went from 34 to 37 (laptops) and positive aspects predicted negative from 27 to 35.
+**A bigger encoder fixes scope, not neutrality.** RoBERTa gets *"Did not enjoy the new Windows 8"*, *"They don't just
+look good"* and *"only 2 USB ports"* right, which ELECTRA-small misses. Both still fail on *"this operating system beats
+Windows easily"* (who wins the comparison) and on contrast (*"a good thing, but it's made from aluminum that scratches
+easily"*). Neutral errors grow: the model reads *"I wanted a computer that had great performance"* as a positive review
+of *performance*. Some gold labels are debatable (*"nor is there an SD card slot"* is gold neutral). In extraction,
+about 45% of errors are **boundary** errors ("battery" for "battery life"), unchanged by model size, and some "false
+positives" are plausible aspects the annotators did not mark ("charging", "presses").
 
 ## Demo
 
@@ -320,12 +323,12 @@ nlp-absa-semeval2014/
 ## Résumé en français
 
 **Sujet** : pour chaque avis, trouver les aspects cités (*battery life*, *waiter*) et l'opinion sur chacun.
-**Données** : SemEval-2014, avis laptops et restaurants. **Résultats** : les transformers battent nettement les
-baselines sur les trois tâches (extraction +25 et +14 points, polarité +11 et +12, bout en bout +21 et +12), avec des
-gains significatifs (p < 0,001). Le fine-tuning est l'élément clé (encodeur gelé : −26 points). Le modèle joint a
-besoin de plus de poids sur l'étiquetage (λ = 0,8 : +5 points en bout en bout). Les erreurs restantes viennent surtout
-du neutre, de la négation et des phrases à plusieurs opinions. Le CRF ne change rien et l'augmentation par
-négation fait baisser le score (le modèle apprend « not ⇒ négatif ») : deux résultats négatifs que nous expliquons.
-Un LLM de 1,5 milliard de paramètres, sans entraînement, avec trois exemples, atteint 76,5 de macro-F1 sur laptops.
+**Données** : SemEval-2014, avis laptops et restaurants. **Résultats** : avec RoBERTa-base, 84,2 / 90,2 de F1 en
+extraction, 76,3 / 78,4 de macro-F1 en polarité et 65,5 / 74,2 de F1 de bout en bout, soit +14 à +27 points sur les
+baselines (p < 0,001). Le fine-tuning est l'élément clé (encodeur gelé : −26 à −50 points). Donner l'aspect au modèle
+compte énormément dans les phrases à plusieurs opinions (+18,6 points). Un modèle plus gros corrige les erreurs de
+portée (négation, contraste) mais pas celles du neutre, qui restent la principale difficulté. Le CRF et l'augmentation
+par négation n'aident pas, et nous expliquons pourquoi. Un LLM de 1,5 milliard de paramètres avec trois exemples égale
+RoBERTa sur la polarité des laptops seulement.
 Les justifications de chaque choix sont dans la section [Design choices](#design-choices) ; le script de la vidéo est
 dans [`report/VIDEO_SCRIPT.md`](report/VIDEO_SCRIPT.md).

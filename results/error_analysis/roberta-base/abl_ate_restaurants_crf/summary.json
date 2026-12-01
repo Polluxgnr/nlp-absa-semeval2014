@@ -1,0 +1,24 @@
+{
+  "run": "results\\runs\\roberta-base\\abl_ate_restaurants_crf",
+  "domain": "restaurants",
+  "ate": {
+    "errors": 165,
+    "evaluated": 1134,
+    "by_category": {
+      "boundary": {
+        "n": 79,
+        "share": 0.479
+      },
+      "false_positive": {
+        "n": 49,
+        "share": 0.297
+      },
+      "false_negative": {
+        "n": 37,
+        "share": 0.224
+      }
+    },
+    "multiword_share": 0.242,
+    "unseen_share": 0.485
+  }
+}

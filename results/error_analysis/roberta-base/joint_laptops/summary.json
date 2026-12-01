@@ -1,0 +1,24 @@
+{
+  "run": "results\\runs\\roberta-base\\joint_laptops",
+  "domain": "laptops",
+  "ate": {
+    "errors": 228,
+    "evaluated": 654,
+    "by_category": {
+      "boundary": {
+        "n": 107,
+        "share": 0.469
+      },
+      "false_positive": {
+        "n": 61,
+        "share": 0.268
+      },
+      "false_negative": {
+        "n": 60,
+        "share": 0.263
+      }
+    },
+    "multiword_share": 0.272,
+    "unseen_share": 0.645
+  }
+}

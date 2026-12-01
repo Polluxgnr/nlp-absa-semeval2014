@@ -1,0 +1,70 @@
+{
+  "joint_laptops_atsc_on_gold": 0.8052214995935684,
+  "joint_restaurants_atsc_on_gold": 0.7967877575601152,
+  "sig_atsc_laptops": {
+    "delta": 0.15942925520740026,
+    "p_value": 0.0
+  },
+  "sig_atsc_restaurants": {
+    "delta": 0.13964566054362038,
+    "p_value": 0.0
+  },
+  "ablation_sentence_only": {
+    "macro_f1": 0.7501974021026988,
+    "delta": 0.012772075898985547,
+    "p_value": 0.268
+  },
+  "ablation_marker": {
+    "macro_f1": 0.781185525679891,
+    "delta": -0.018216047678206615,
+    "p_value": 0.892
+  },
+  "ablation_span_pool": {
+    "macro_f1": 0.792842613091203,
+    "delta": -0.02987313508951861,
+    "p_value": 0.981
+  },
+  "ablation_frozen": {
+    "macro_f1": 0.26198391187451703,
+    "delta": 0.5009855661271674,
+    "p_value": 0.0
+  },
+  "ablation_class_weights": {
+    "macro_f1": 0.7701775890635871,
+    "delta": -0.007208111061902778,
+    "p_value": 0.718
+  },
+  "ablation_cross_domain": {
+    "macro_f1": 0.7527144448258579,
+    "delta": 0.010255033175826433,
+    "p_value": 0.304
+  },
+  "ablation_both_domains": {
+    "macro_f1": 0.7553710006807351,
+    "delta": 0.007598477320949204,
+    "p_value": 0.343
+  },
+  "aspect_input_mixed": {
+    "n": 105,
+    "delta": 0.1859630331915476,
+    "p_value": 0.0
+  },
+  "aspect_input_single": {
+    "n": 533,
+    "delta": -0.025968332051744536,
+    "p_value": 0.908
+  },
+  "seed_macro_f1": {
+    "mean": 0.7726943499261211,
+    "std": 0.009122937092803231,
+    "n": 3
+  },
+  "sig_ate_laptops": {
+    "delta": 0.26461290772426516,
+    "p_value": 0.0
+  },
+  "sig_ate_restaurants": {
+    "delta": 0.1697840719675282,
+    "p_value": 0.0
+  }
+}

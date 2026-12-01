@@ -1,0 +1,24 @@
+{
+  "run": "results\\runs\\roberta-base\\abl_ate_laptops_crf",
+  "domain": "laptops",
+  "ate": {
+    "errors": 143,
+    "evaluated": 654,
+    "by_category": {
+      "boundary": {
+        "n": 67,
+        "share": 0.469
+      },
+      "false_negative": {
+        "n": 43,
+        "share": 0.301
+      },
+      "false_positive": {
+        "n": 33,
+        "share": 0.231
+      }
+    },
+    "multiword_share": 0.357,
+    "unseen_share": 0.664
+  }
+}

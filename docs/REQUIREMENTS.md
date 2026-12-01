@@ -26,7 +26,8 @@ Every item of the brief ([`ASSIGNMENT.md`](ASSIGNMENT.md)), with the file that a
 | Report 5–10 pages, all sections | `report.pdf` (source `report/report.html`, rebuilt by `make report`) |
 | ≥ 10 papers | 17 references |
 | ≥ 3 ablations, significance tests | 10 ablations, 3 seeds, sentence-level paired bootstrap |
-| Error analysis ≥ 2 pages, 100+ errors | all 335 polarity and 385 extraction errors categorised (`scripts/error_analysis.py`) |
+| Error analysis ≥ 2 pages, 100+ errors | every test error of both encoders categorised: 616 polarity, 698 extraction (`scripts/error_analysis.py`) |
+| GPU / scale | RoBERTa-base suite + LLM baseline on Colab (`notebooks/colab_train.ipynb`), results in `results/runs/roberta-base`, `results/runs/llm` |
 | Docstrings, comments, type hints | every module; comments explain *why* |
 | Tests | `tests/test_model.py`, run by CI (`.github/workflows/tests.yml`) |
 | Docker | `Dockerfile` (CPU PyTorch, health check) |

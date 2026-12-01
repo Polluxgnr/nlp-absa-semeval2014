@@ -1,0 +1,24 @@
+{
+  "run": "results\\runs\\roberta-base\\ate_laptops",
+  "domain": "laptops",
+  "ate": {
+    "errors": 151,
+    "evaluated": 654,
+    "by_category": {
+      "boundary": {
+        "n": 73,
+        "share": 0.483
+      },
+      "false_negative": {
+        "n": 52,
+        "share": 0.344
+      },
+      "false_positive": {
+        "n": 26,
+        "share": 0.172
+      }
+    },
+    "multiword_share": 0.358,
+    "unseen_share": 0.616
+  }
+}

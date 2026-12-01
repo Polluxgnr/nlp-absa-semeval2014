@@ -11,6 +11,8 @@ Scores in %, 95% bootstrap CI in brackets (1,000 resamples of test sentences). T
 | TF-IDF + LR | 60.4 [55.3, 65.1] | 67.4 | 64.4 [60.6, 68.1] | 75.8 |
 | **electra-small (sentence, aspect) pair** | 70.9 [66.3, 75.4] | 75.7 | 75.9 [72.1, 79.5] | 83.9 |
 | electra-small joint model (polarity head, gold spans) | 70.1 | – | 74.0 | – |
+| LLM Qwen2.5-1.5B-Instruct, 0-shot prompt (no fine-tuning) | 61.8 [57.6, 65.8] | 73.7 | 62.6 [59.1, 66.5] | 81.1 |
+| LLM Qwen2.5-1.5B-Instruct, 3-shot prompt (no fine-tuning) | 76.5 [72.4, 80.1] | 79.9 | 70.4 [66.4, 74.0] | 81.1 |
 | electra-small pair + negation augmentation | 68.1 [63.1, 72.6] | 73.5 | 71.2 [67.1, 75.0] | 81.7 |
 
 **Significance vs TF-IDF + LR (paired bootstrap on macro-F1):**

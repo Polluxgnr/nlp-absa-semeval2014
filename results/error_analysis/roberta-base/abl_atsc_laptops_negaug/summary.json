@@ -1,0 +1,61 @@
+{
+  "run": "results\\runs\\roberta-base\\abl_atsc_laptops_negaug",
+  "domain": "laptops",
+  "atsc": {
+    "errors": 124,
+    "evaluated": 638,
+    "by_category": {
+      "neutral_border": {
+        "n": 46,
+        "share": 0.371
+      },
+      "negation": {
+        "n": 31,
+        "share": 0.25
+      },
+      "mixed_polarity": {
+        "n": 19,
+        "share": 0.153
+      },
+      "contrast": {
+        "n": 15,
+        "share": 0.121
+      },
+      "comparative": {
+        "n": 8,
+        "share": 0.065
+      },
+      "implicit": {
+        "n": 3,
+        "share": 0.024
+      },
+      "other": {
+        "n": 1,
+        "share": 0.008
+      },
+      "unseen_aspect": {
+        "n": 1,
+        "share": 0.008
+      }
+    },
+    "tag_counts": {
+      "neutral_border": 107,
+      "unseen_aspect": 66,
+      "implicit": 61,
+      "mixed_polarity": 35,
+      "negation": 31,
+      "contrast": 22,
+      "comparative": 16,
+      "long_sentence": 16,
+      "other": 1
+    },
+    "confusions": {
+      "neutral->negative": 51,
+      "neutral->positive": 27,
+      "positive->neutral": 24,
+      "positive->negative": 14,
+      "negative->neutral": 5,
+      "negative->positive": 3
+    }
+  }
+}
