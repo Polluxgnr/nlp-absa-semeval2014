@@ -2,7 +2,8 @@
 
 Two profiles share the same suite and differ only in the encoder and its settings:
   local  google/electra-small-discriminator (14M params, CPU friendly)
-  colab  roberta-base (125M params, needs a GPU; ~1-2 h for everything on a T4)
+  colab  roberta-base (125M params, needs a GPU; ~20 min on an A100, ~2 h on a T4)
+  large  roberta-large (355M params, main systems only; ~20 min on an A100)
 
 Finished runs (results/runs/<name>/metrics.json exists) are skipped, so the
 script can be interrupted and restarted.
@@ -26,7 +27,13 @@ PROFILES = {
               "epochs": 5, "batch_size": 16, "tag": "electra-small"},
     "colab": {"model_name": "roberta-base", "lr": 2.0e-5, "head_lr": 2.0e-4,
               "epochs": 5, "batch_size": 16, "tag": "roberta-base"},
+    # scale study: same recipe, 355M parameters, the usual lower learning rate for large models
+    "large": {"model_name": "roberta-large", "lr": 1.0e-5, "head_lr": 1.0e-4,
+              "epochs": 5, "batch_size": 16, "tag": "roberta-large"},
 }
+# The large profile only runs the main systems (no ablations): it answers "does scale keep helping?".
+MAIN_RUNS = ["atsc_laptops_pair", "atsc_restaurants_pair", "ate_laptops", "ate_restaurants",
+             "joint_laptops", "joint_restaurants", "acsa_restaurants"]
 
 # name -> overrides. "main" runs exist for both domains; ablations on laptops (the harder domain).
 SUITE: dict[str, dict] = {
@@ -94,6 +101,7 @@ if __name__ == "__main__":
     parser.add_argument("--profile", choices=PROFILES, default="local")
     parser.add_argument("--only", nargs="*")
     args = parser.parse_args()
-    failed = run_suite(args.profile, args.only)
+    only = args.only or (MAIN_RUNS if args.profile == "large" else None)
+    failed = run_suite(args.profile, only)
     if failed:
         sys.exit(f"{len(failed)} run(s) failed: {', '.join(failed)}")
