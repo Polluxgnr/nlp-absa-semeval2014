@@ -1,4 +1,4 @@
-# Error analysis: `electra-small\atsc_restaurants_pair`
+# Error analysis: `electra-small/atsc_restaurants_pair`
 
 ## Polarity errors: 180 of 1120 aspects
 

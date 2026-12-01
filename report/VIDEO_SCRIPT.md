@@ -8,15 +8,14 @@ expliquer chaque phrase.
 - 🗣️ = ce qu'on dit
 - ⏱️ = le temps à viser
 
-Les seules valeurs à compléter sont celles des ablations, marquées `[…]` : elles sont dans
-`results/tables.md` quand toutes les expériences sont finies.
+Tous les chiffres viennent de `results/tables.md` (modèle ELECTRA-small, entraîné sur CPU).
 
 ### Avant d'enregistrer
 
 1. Lancer la démo : `streamlit run app.py`, choisir **laptops** et **transformer**, cliquer une fois sur Analyse
    pour que le modèle soit chargé.
 2. Ouvrir dans des onglets : le repo GitHub, `results/tables.md`, `results/error_analysis/electra-small/atsc_laptops_pair/summary.md`,
-   `models/advanced.py`, `docs/DESIGN_CHOICES.md`.
+   `models/advanced.py`, le README à la section **Design choices**.
 3. Zoom du navigateur à 125 %, notifications coupées.
 4. Enregistrer avec OBS ou `Win + Alt + R`.
 
@@ -101,7 +100,7 @@ Les seules valeurs à compléter sont celles des ablations, marquées `[…]` : 
 > Pour les restaurants, j'ai aussi un modèle pour les aspects implicites. Par exemple « on a attendu une
 > heure » critique le service, sans écrire le mot « service ».
 
-🎬 Ouvrir `docs/DESIGN_CHOICES.md`, section **Training**.
+🎬 Ouvrir le README, section **Design choices**, tableau **Training**.
 
 > Pour l'entraînement, j'ai suivi les bonnes pratiques du fine-tuning. Un learning rate faible pour
 > l'encodeur, parce qu'il est déjà pré-entraîné et qu'on ne veut pas lui faire oublier ce qu'il sait. Un
@@ -109,7 +108,7 @@ Les seules valeurs à compléter sont celles des ablations, marquées `[…]` : 
 > gradients. Et je garde la meilleure époque sur la validation.
 >
 > Tout est dans un fichier de configuration, avec des seeds fixées. N'importe quel résultat se relance
-> avec une seule commande. Et toutes mes justifications sont écrites dans ce document.
+> avec une seule commande. Et chaque choix est justifié dans ce tableau du README.
 
 ## 4. Les résultats (⏱️ 4:30 → 6:00)
 
@@ -133,26 +132,30 @@ Les seules valeurs à compléter sont celles des ablations, marquées `[…]` : 
 > Le modèle trouve des aspects qu'il n'a jamais vus à l'entraînement : sur les 283 aspects nouveaux du
 > test, il en retrouve 193. Une liste de mots, par définition, n'en trouve aucun.
 >
-> Et sur la tâche complète, où il faut trouver l'aspect **et** sa bonne polarité, on passe de 40,8 à **56,7**.
+> Et sur la tâche complète, où il faut trouver l'aspect **et** sa bonne polarité, on passe de 40,8 à **61,8**
+> sur les ordinateurs, et de 57,2 à **69,3** sur les restaurants.
 
 ## 5. Les ablations (⏱️ 6:00 → 7:00)
 
-🎬 Le tableau **Ablations**.
+🎬 Le tableau **Ablations** de `results/tables.md`.
 
 🗣️
-> Une ablation, c'est enlever ou changer **un seul** élément et regarder ce que ça coûte. Tout le reste ne
-> bouge pas.
+> Une ablation, c'est changer **un seul** élément et regarder ce que ça coûte. Tout le reste ne bouge pas.
 >
-> Si je ne donne pas l'aspect au modèle, seulement la phrase, je perds `[…]` points. Ça confirme qu'il faut
-> lui dire quel aspect juger.
+> Le résultat le plus fort : si je gèle l'encodeur et que j'entraîne seulement la tête, je perds **26 points**.
+> Donc le gain vient vraiment du fine-tuning, pas seulement du pré-entraînement.
 >
-> Si je gèle l'encodeur et que j'entraîne seulement la tête, je perds `[…]` points. Donc le gain vient vraiment
-> du fine-tuning.
+> Celui qui m'a surpris : si je ne donne pas l'aspect au modèle, je ne perds qu'un point, et ce n'est pas
+> significatif. Alors j'ai regardé plus loin. Sur les phrases qui ne contiennent qu'une opinion, savoir quel aspect
+> juger ne sert à rien : la réponse est la même pour tous. Sur les 105 aspects des phrases qui mélangent des opinions,
+> le modèle qui connaît l'aspect gagne 5,6 points. C'est le bon sens, mais avec seulement 105 exemples, ce n'est pas
+> significatif. Je le dis comme ça dans le rapport, sans exagérer.
 >
-> Si j'entraîne sur les restaurants et que je teste sur les ordinateurs, je perds `[…]` points. Changer de
-> domaine coûte cher, parce que le vocabulaire des aspects est différent.
+> Pour le modèle joint, le poids entre les deux tâches compte beaucoup. Avec un poids de 0,5, il trouve moins bien
+> les aspects que le modèle seul. En mettant 0,8 sur l'étiquetage, on gagne **5 points** sur la tâche complète.
 >
-> Et avec trois seeds différentes, le score varie de plus ou moins `[…]`. Donc je n'interprète pas les écarts plus petits que ça.
+> Enfin, avec trois seeds différentes, le score varie de plus ou moins 0,4 point. Donc je n'interprète pas les écarts
+> plus petits que ça.
 
 ## 6. L'analyse d'erreurs (⏱️ 7:00 → 8:30)
 
@@ -178,8 +181,8 @@ Les seules valeurs à compléter sont celles des ablations, marquées `[…]` : 
 > de « battery life ». Et en lisant les fausses alertes, j'ai vu que certaines sont de vrais aspects que
 > les annotateurs n'ont pas marqués, comme « charging ». Une partie des erreurs vient donc des données.
 >
-> De cette analyse, je tire deux pistes concrètes : ajouter des exemples avec des négations pour
-> l'entraînement, et ajouter une couche CRF pour mieux gérer les frontières.
+> Cette analyse m'a donné deux améliorations, que j'ai implémentées : des exemples d'entraînement avec des
+> négations, et une couche CRF qui choisit la meilleure suite d'étiquettes, pour mieux gérer les frontières.
 
 ## 7. La démo (⏱️ 8:30 → 9:40)
 
@@ -205,8 +208,9 @@ Les seules valeurs à compléter sont celles des ablations, marquées `[…]` : 
 
 🗣️
 > Pour conclure : les transformers battent nettement les baselines sur les trois tâches, et le gain est
-> significatif. Dire au modèle quel aspect juger est indispensable. Et les erreurs restantes viennent
-> surtout du neutre, de la négation et des phrases avec plusieurs opinions.
+> significatif. Le fine-tuning est l'élément clé, et le modèle joint doit donner plus de poids à l'étiquetage.
+> Les erreurs restantes viennent surtout du neutre, de la négation et des phrases avec plusieurs opinions, et
+> j'ai ajouté deux améliorations ciblées : une couche CRF et des exemples avec des négations.
 >
 > Tout le projet se relance depuis le repo : configuration, tests, Docker et intégration continue. Merci.
 
@@ -224,4 +228,5 @@ Les seules valeurs à compléter sont celles des ablations, marquées `[…]` : 
 | Pourquoi donner les vrais aspects à la tête de polarité pendant l'entraînement ? | Au début, les aspects prédits sont faux : la tête apprendrait du bruit. Au test, elle reçoit les aspects prédits. |
 | Pourquoi le modèle joint trouve-t-il moins bien les aspects que le modèle seul (73,6 contre 82,9) ? | Probablement deux raisons : l'encodeur est partagé avec la polarité, et on choisit son époque sur la tâche complète, pas sur l'extraction. Il progressait encore à la 5e époque, donc plus d'époques aideraient. |
 | Limites de l'explication par occlusion ? | Un calcul par mot, donc c'est lent ; et si deux mots disent la même chose, enlever l'un ne change presque rien. |
-| Que feriez-vous avec plus de temps ? | Un GPU pour RoBERTa et plus d'époques, une couche CRF, des données avec des négations, et d'autres langues. |
+| Que feriez-vous avec plus de temps ? | Plus d'époques pour le modèle joint, régler λ sur la validation, tester sur MAMS (fait pour les phrases à plusieurs opinions), et d'autres langues. |
+| Pourquoi le modèle sans aspect fait-il presque aussi bien ? | La plupart des phrases n'ont qu'une opinion : l'aspect ne change rien. La différence n'apparaît que sur les phrases mélangées. |

@@ -23,6 +23,21 @@ Scores in %, 95% bootstrap CI in brackets (1,000 resamples of test sentences). T
 |---|---|---|---|---|
 | Main: (sentence, aspect) pair, CLS pooling | 70.9 [66.3, 75.4] | 75.7 | – | – |
 | No aspect given (sentence only) | 69.7 [64.6, 74.0] | 74.1 | -1.3 | 0.275 |
+| Aspect marked inline <t>…</t> | 67.8 [63.1, 72.3] | 72.9 | -3.2 | 0.041 |
+| Span pooling instead of CLS | 69.8 [65.5, 73.6] | 75.1 | -1.1 | 0.277 |
+| Frozen encoder (heads only) | 45.3 [39.9, 50.7] | 56.6 | -25.7 | <0.001 |
+| Class-weighted loss | 67.2 [62.6, 71.7] | 71.6 | -3.7 | 0.037 |
+| Trained on restaurants only (cross-domain) | 70.8 [66.3, 74.9] | 74.9 | -0.2 | 0.462 |
+| Trained on laptops + restaurants | 72.1 [67.6, 76.1] | 75.4 | +1.1 | 0.712 |
+
+Aspect given vs not, split by sentence type (laptops):
+
+| Subset | n aspects | pair macro-F1 | sentence-only macro-F1 | Δ | p |
+|---|---|---|---|---|---|
+| mixed opinions | 105 | 53.6 | 47.9 | +5.6 | 0.138 |
+| single opinion | 533 | 74.7 | 74.1 | +0.5 | 0.402 |
+
+Seed variance of the main model (3 seeds): macro-F1 = 71.3 ± 0.4
 
 ## Aspect term extraction: exact-match F1 (precision / recall)
 
@@ -45,3 +60,8 @@ Scores in %, 95% bootstrap CI in brackets (1,000 resamples of test sentences). T
 |---|---|---|
 | Pipeline baseline (feature LR → TF-IDF LR) | 40.8 [36.3, 45.3] | 57.2 [54.0, 60.6] |
 | electra-small joint model | 56.7 [52.3, 61.1] | 69.3 [66.3, 72.3] |
+| ablation: tagging loss weight 0.8 (laptops) | 61.8 [57.5, 65.9] | – |
+
+## Implicit aspects: category sentiment (restaurants)
+
+Category detection F1 88.9 (P 91.0, R 86.9); polarity accuracy on correctly detected categories 86.8.

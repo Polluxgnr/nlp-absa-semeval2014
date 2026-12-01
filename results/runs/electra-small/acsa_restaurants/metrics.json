@@ -1,0 +1,28 @@
+{
+  "f1": 0.8891224382553863,
+  "detection_precision": 0.9096774193548387,
+  "detection_recall": 0.869475847893114,
+  "polarity_accuracy": 0.8676122931442081,
+  "joint_accuracy": 0.9181864235055724,
+  "best_dev": 0.833810888252149,
+  "best_epoch": 3,
+  "train_seconds": 1217.5,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.559,
+      "dev": 0.803
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.3188,
+      "dev": 0.8256
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.2069,
+      "dev": 0.8338
+    }
+  ],
+  "parameters": 13484036
+}

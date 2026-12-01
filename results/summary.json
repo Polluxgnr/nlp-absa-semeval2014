@@ -14,6 +14,51 @@
     "delta": 0.012867096828791391,
     "p_value": 0.275
   },
+  "ablation_marker": {
+    "macro_f1": 0.6775174593898076,
+    "delta": 0.031854334462547484,
+    "p_value": 0.041
+  },
+  "ablation_span_pool": {
+    "macro_f1": 0.6980059211175501,
+    "delta": 0.011365872734804938,
+    "p_value": 0.277
+  },
+  "ablation_frozen": {
+    "macro_f1": 0.45284646383595156,
+    "delta": 0.2565253300164035,
+    "p_value": 0.0
+  },
+  "ablation_class_weights": {
+    "macro_f1": 0.6722422318029887,
+    "delta": 0.03712956204936635,
+    "p_value": 0.037
+  },
+  "ablation_cross_domain": {
+    "macro_f1": 0.7077433786521633,
+    "delta": 0.0016284152001917462,
+    "p_value": 0.462
+  },
+  "ablation_both_domains": {
+    "macro_f1": 0.7208291393761299,
+    "delta": -0.011457345523774864,
+    "p_value": 0.712
+  },
+  "aspect_input_mixed": {
+    "n": 105,
+    "delta": 0.056211396509903866,
+    "p_value": 0.138
+  },
+  "aspect_input_single": {
+    "n": 533,
+    "delta": 0.005131810350499588,
+    "p_value": 0.402
+  },
+  "seed_macro_f1": {
+    "mean": 0.7127232579680235,
+    "std": 0.003511549525346721,
+    "n": 3
+  },
   "sig_ate_laptops": {
     "delta": 0.25145229956168846,
     "p_value": 0.0

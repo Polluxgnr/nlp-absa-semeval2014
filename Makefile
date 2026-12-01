@@ -1,0 +1,44 @@
+# One command per step. Windows without make: run the commands shown after each target.
+PY ?= python
+
+.PHONY: install data baselines experiments tables errors test lint demo docker report clean
+
+install:      ## pinned dependencies
+	$(PY) -m pip install -r requirements.txt
+
+data:         ## SemEval XML -> data/processed/*.jsonl
+	$(PY) data/scripts/download.py
+	$(PY) -m src.preprocessing
+
+baselines:    ## non-neural baselines, both domains
+	$(PY) -m scripts.run_baselines
+
+experiments:  ## full fine-tuning suite on CPU (ELECTRA-small); finished runs are skipped
+	$(PY) -m scripts.run_experiments --profile local
+
+tables:       ## results/tables.md and results/summary.json
+	$(PY) -m scripts.make_tables
+
+errors:       ## error analysis of the main runs
+	$(PY) -m scripts.error_analysis --run results/runs/electra-small/atsc_laptops_pair
+	$(PY) -m scripts.error_analysis --run results/runs/electra-small/atsc_restaurants_pair
+	$(PY) -m scripts.error_analysis --run results/runs/electra-small/ate_laptops --ate
+	$(PY) -m scripts.error_analysis --run results/runs/electra-small/ate_restaurants --ate
+
+lint:
+	ruff check .
+
+test: lint    ## lint + unit tests
+	$(PY) -m pytest -q
+
+demo:
+	streamlit run app.py
+
+docker:
+	docker build -t nlp-project . && docker run -p 8501:8501 nlp-project
+
+report:       ## figures + report/report.pdf from the current results
+	$(PY) -m report.build_report
+
+clean:
+	rm -rf .pytest_cache .ruff_cache results/cache **/__pycache__

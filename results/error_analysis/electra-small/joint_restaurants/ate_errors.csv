@@ -1,0 +1,308 @@
+type,span,id,text,multiword,unseen
+false_positive,Sushi,32894246#870052#1,"I trust the people at Go Sushi, it never disappoints.",False,False
+false_negative,people,32894246#870052#1,"I trust the people at Go Sushi, it never disappoints.",False,False
+boundary,esp lychee martini,11447227#436718#3,"I love the drinks, esp lychee martini, and the food is also VERY good.",True,True
+boundary,entertainment,11313431#524365#3,"Once we sailed, the top-notch food and live entertainment sold us on a unforgettable evening.",False,False
+false_positive,Sushi,11313439#692431#0,Anytime and everytime I find myself in the neighborhood I will go to Sushi Rose for fresh sushi and great portions all at a reasonable price.,False,False
+boundary,portions,35390148#588852#2,The portions of the food that came out were mediocre.,False,False
+boundary,food,35390148#588852#2,The portions of the food that came out were mediocre.,False,False
+boundary,waitress,11351513#832512#1,the two waitress's looked like they had been sucking on lemons.,False,False
+false_positive,lemons,11351513#832512#1,the two waitress's looked like they had been sucking on lemons.,False,True
+boundary,Tart,35196527#481646#2,Desserts are almost incredible: my personal favorite is their Tart of the Day.,False,True
+false_positive,reviews,35668126#536759#0,I am surprised at the lower reviews because it is definitely better than other places I have tried with higher ratings.,False,True
+false_positive,Harumi Sushi,32894336#662479#0,Harumi Sushi has the freshest and most delicious array of sushi in NYC.,True,True
+boundary,of,32894336#662479#0,Harumi Sushi has the freshest and most delicious array of sushi in NYC.,False,True
+boundary,sushi,32894336#662479#0,Harumi Sushi has the freshest and most delicious array of sushi in NYC.,False,False
+false_positive,Grill,35714274#1076679#0,How pretentious and inappropriate for MJ Grill to claim that it provides power lunch and dinners!,False,True
+boundary,power lunch,35714274#1076679#0,How pretentious and inappropriate for MJ Grill to claim that it provides power lunch and dinners!,True,True
+false_positive,buses,35390182#756337#1,"We love it, and took buses and cabs to get there.",False,True
+false_positive,cabs,35390182#756337#1,"We love it, and took buses and cabs to get there.",False,True
+false_positive,foodies,11351587#1488758#2,"However, being foodies, we were utterly disappointed with the food.",False,True
+boundary,duck here,11313316#1234433#2,Their duck here is also absolutely delicious.,True,True
+false_positive,location,32945645#1528063#2,This particular location certainly uses substandard meats.,False,False
+boundary,selection of,11350660#564640#1,"The selection of food is excellent (I'm not used to having much choice at restaurants), and the atmosphere is great.",True,True
+boundary,food,11350660#564640#1,"The selection of food is excellent (I'm not used to having much choice at restaurants), and the atmosphere is great.",False,False
+false_negative,taste,35393632#1591698#7,"Only suggestion is that you skip the dessert, it was overpriced and fell short on taste.",False,False
+boundary,dog,11651062#1264882#1,i dont know what some people who rave about this hot dog are talking about.,False,True
+false_positive,Kosher,32893510#483382#2,"I find that most Kosher restaurants are average to good, but this has been the best I've eaten so far.",False,True
+false_positive,regulars,11351628#404492#6,The waiters ALWAYS look angry and even ignore their high-tipping regulars.,False,True
+boundary,vegan,33067279#1612676#1,The food was very good and I was pleasantly surprised to see so many vegan options.,False,True
+boundary,marnier shrimp,32935211#1468239#3,"I highly reccomend the grand marnier shrimp, it's insanely good.",True,True
+false_positive,Montparnasse,11351622#0#5,Montparnasse's desserts--especially the silken creme brulee and paper-thin apple tart--are good enough on their own to make the restaurant worth the trip.,False,True
+boundary,silken creme brulee,11351622#0#5,Montparnasse's desserts--especially the silken creme brulee and paper-thin apple tart--are good enough on their own to make the restaurant worth the trip.,True,True
+boundary,paper-thin apple tart,11351622#0#5,Montparnasse's desserts--especially the silken creme brulee and paper-thin apple tart--are good enough on their own to make the restaurant worth the trip.,True,True
+false_positive,flames,32464595#574909#4,Beware of the chili signed food items not unless you want to call the fire department to douse the flames in your mouth.,False,True
+false_positive,sizzling,32464595#574909#2,"Try the ribs, sizzling beef and couple it with coconut rice.",False,True
+false_positive,Curioni,32469157#1273114#0,Curioni's Pizza has been around since the 1920's.,False,True
+false_positive,Pizza,32469157#1273114#0,Curioni's Pizza has been around since the 1920's.,False,False
+false_positive,Culinaria,35816071#637243#0,Culinaria is a welcome addition to the Garment district- far better than any restaurant in the area.,False,True
+false_positive,Garment district,35816071#637243#0,Culinaria is a welcome addition to the Garment district- far better than any restaurant in the area.,True,True
+boundary,Food,32894669#1075584#1,Food portion was SMALL and below average.,False,False
+boundary,portion,32894669#1075584#1,Food portion was SMALL and below average.,False,False
+boundary,Tostada de,33070461#1496736#6,My favs here are the Tacos Pastor and the Tostada de Tinga...,True,True
+boundary,soup,32889544#0#4,"For a savory take on the soup and sandwich meal, try the hot and sour soup.",False,False
+boundary,sandwich meal,32889544#0#4,"For a savory take on the soup and sandwich meal, try the hot and sour soup.",True,True
+boundary,sour soup,32889544#0#4,"For a savory take on the soup and sandwich meal, try the hot and sour soup.",True,True
+false_positive,bar,35693136#561234#0,"This bar has it all - great drinks, cool atmosphere, excellent service and delicious food.",False,False
+false_positive,talk,11351628#404492#9,"Finally, I got sick of the bad service, obnoxious smirks, and snotty back talk.",False,True
+false_positive,coin,11349536#778388#1,"You're going to drop some coin, but completely worth it, especially if you are looking to impress someone.",False,True
+boundary,hong kong-style,33070605#1232775#2,"if you're looking for authentic hong kong-style food, look no further.",True,True
+boundary,food,33070605#1232775#2,"if you're looking for authentic hong kong-style food, look no further.",False,False
+false_positive,plate,32894669#1075584#3,"And as SOON as one person is done, she asked to pick up the plate immediately.",False,False
+false_positive,heat,35177381#521555#2,"There was a heat problem to boot, so it was about 40 degrees in the restaurant -- we had to request to uncheck our coats!",False,True
+false_positive,coats,35177381#521555#2,"There was a heat problem to boot, so it was about 40 degrees in the restaurant -- we had to request to uncheck our coats!",False,True
+false_positive,NJ,11651063#1217842#0,"In addition to great hot dogs, DOTP has wonderful breakfast sandwiches that feature, in addition to great things like tator tots and English muffins, a delicious NJ-based pork product know to us Jersey girls and boys as Taylor ham.",False,True
+false_negative,waiting,11349845#1188496#1,"Well, it happened because of a graceless manager and a rude bartender who had us waiting 20 minutes for drinks, and then tells us to chill out.",False,False
+false_positive,table,32892130#435512#1,"Not only is the service great, but forming conversation around a table is so easy beacuse the atmosphere can be both romantic and comfortable.",False,False
+false_positive,money,11558693#1436895#9,Way too much money for such a terrible meal.,False,False
+boundary,ginger,12036269#580745#8,It's eaten with black vinegar and shredded ginger.,False,True
+false_negative,place,11359619#487952#4,it is a cozy place to go with a couple of friends.,False,False
+false_positive,ATTITUE ADJUSTMENTS,11351628#404492#5,because the waiters need SEVERE ATTITUE ADJUSTMENTS.,True,True
+false_positive,order,11359790#823900#2,"When it came time to take the order the waiter gave us a hard time, walked away then came back with a paper and pen for us to write down what we wanted...excuse me but isn't that his job???",False,False
+false_positive,paper,11359790#823900#2,"When it came time to take the order the waiter gave us a hard time, walked away then came back with a paper and pen for us to write down what we wanted...excuse me but isn't that his job???",False,True
+false_positive,priced,11351819#985076#4,"Over priced, overrated....stay away!",False,False
+false_positive,place,11538980#453602#0,This place was the worst.,False,False
+false_positive,sushi,32938222#1552119#0,"This is a nice sushi restaurant in Brooklyn that's located on 86 street, right underneath the train station.",False,False
+false_positive,Glechik,32935583#854234#2,Another great thing about Glechik-everything is very cheap!,False,True
+false_positive,Iberian ending,11351753#0#4,The skillfully chosen Portuguese cheese cart paired with quality port provides the perfect Iberian ending.,True,True
+false_positive,place,15087705#871249#5,The place just isn't ready for prime time.,False,False
+false_positive,vegetable garden,33064221#427885#3,"All toppings are so fresh you'd think they had their own vegetable garden and the crust is so perfect, that one actually thinks of how it was made.",True,True
+false_positive,Quartino,11548230#560890#0,Quartino is my favoriate resturant in NYC.,False,True
+false_negative,wait,11359618#788741#2,"Service is excellent, no wait, and you get a lot for the price.",False,False
+false_positive,neighbhorhood,32894791#1611374#2,great neighbhorhood spot.,False,True
+false_positive,crowd,33059678#631861#2,"The crowd was older and the restaurant is very cramped, but it has old school charm.",False,False
+false_positive,restaurant,33059678#631861#2,"The crowd was older and the restaurant is very cramped, but it has old school charm.",False,True
+false_negative,place,11558693#1436895#1,First walking in the place seemed to have great ambience.,False,False
+false_positive,Food,32894963#1707639#0,"This place doesn't get the publicity that Sylvias Soul Food restaurant does, but it should.",False,False
+false_positive,party,14336883#1094817#7,Just because P Diddy had a party at Butter doesn't mean we should be automatically impressed.,False,True
+false_positive,help,35393632#1591698#6,The help was extremely nice and did not rush us.,False,True
+false_positive,dinner,11313431#524365#0,My fiance and I recently wanted to see the city and deceided to take a dinner cruise.,False,False
+boundary,chicken with,11349922#547169#3,Half a chicken with a mountain of rice and beans for $6.25.,True,True
+false_positive,of,11349922#547169#3,Half a chicken with a mountain of rice and beans for $6.25.,False,True
+boundary,rice and,11349922#547169#3,Half a chicken with a mountain of rice and beans for $6.25.,True,True
+false_positive,servces,32896492#738746#0,"Casablanca servces delicious falafel, tabouleh, humus and other Mediterranean delights, which are all very inexpensive.",False,True
+boundary,delights,32896492#738746#0,"Casablanca servces delicious falafel, tabouleh, humus and other Mediterranean delights, which are all very inexpensive.",False,True
+false_negative,Chef,11359727#487554#4,Chef Waldy's always measures up.,False,False
+boundary,Seafood Paella,35819603#1613701#2,Go for the Seafood Paella for two.,True,True
+false_positive,Cantinetta,13383936#420974#0,Cantinetta is a real treasure in a see of mediocre Italian restaurants.,False,True
+false_positive,pizza place,11350539#680470#0,Whether one pizza place is better than another is often very subjective.,True,True
+false_positive,Applebees,32878835#503761#0,I discovered Applebees when I went away to college in VA.,False,True
+false_positive,voice,11624981#549489#7,jazz singer had a nice voice + she made us all get up to dance to shake some cals to eat some more.,False,True
+boundary,MAC,11519527#1541586#3,"THE BANANA PUDDING THEY SERVE HAS NEVER SEEN AN OVEN,THE CRABCAKES ARE WAY OVER SALTED AND DON'T GET ME STARTED ON THE VERY GREASY MAC AND CHEESE.",False,True
+boundary,CHEESE,11519527#1541586#3,"THE BANANA PUDDING THEY SERVE HAS NEVER SEEN AN OVEN,THE CRABCAKES ARE WAY OVER SALTED AND DON'T GET ME STARTED ON THE VERY GREASY MAC AND CHEESE.",False,False
+boundary,downstairs,32892297#645108#0,The downstairs bar scene is very cool and chill...,False,True
+boundary,bar scene,32892297#645108#0,The downstairs bar scene is very cool and chill...,True,False
+boundary,lunches,32950061#1264345#0,I've come here for casual lunches as well as for a friend's birthday and I always enjoy myself.,False,True
+false_negative,Tequila,35393630#1095759#2,If you are a Tequila fan you will not be disappointed.,False,True
+boundary,homemade,32895093#418997#1,"Not only did they have amazing, sandwiches, soup, pizza etc, but their homemade sorbets are out of this world!",False,True
+boundary,sorbets,32895093#418997#1,"Not only did they have amazing, sandwiches, soup, pizza etc, but their homemade sorbets are out of this world!",False,True
+boundary,homemade,35393630#1095759#1,"the homemade Guacamole, the unbelievable entree, and thee most amazing deserts.",False,True
+boundary,Guacamole,35393630#1095759#1,"the homemade Guacamole, the unbelievable entree, and thee most amazing deserts.",False,True
+false_negative,grill,32408649#945413#2,Best things to order are from the grill (Churrasco and Ribs).,False,True
+boundary,lunch,33068909#1189415#1,last Tuesday for a late lunch with a friend.,False,False
+boundary,pizza,33069847#1306433#0,"El Nidos one of the best restaurants in New York which I've ever been to, has a great variety of tasty, mouth watering pizza's.",False,False
+false_negative,Chef,35816071#637243#1,"Chef Vincenzo, always there if you need him, is a real talent and a real Roman.",False,False
+false_positive,Curry Leaf,33069536#707145#4,"If you're looking to taste some great Indian food and want good service, definitely visit Curry Leaf.",True,True
+boundary,quality,35158451#1089920#4,The quality of the meat was on par with your local grocery store.,False,False
+boundary,meat,35158451#1089920#4,The quality of the meat was on par with your local grocery store.,False,False
+false_positive,burrito,33068664#1164940#0,"In mi burrito, here was nothing but dark chicken that had that cooked last week and just warmed up in a microwave taste.",False,True
+boundary,dark chicken,33068664#1164940#0,"In mi burrito, here was nothing but dark chicken that had that cooked last week and just warmed up in a microwave taste.",True,True
+false_negative,taste,33068664#1164940#0,"In mi burrito, here was nothing but dark chicken that had that cooked last week and just warmed up in a microwave taste.",False,False
+false_positive,money,35759841#1360876#3,Don't waste your time or your money.,False,False
+false_positive,movie,32894267#698671#3,"it's good but, like the movie is never as good as the book, this is same analogy.",False,True
+false_positive,sushi,33069925#747092#0,"now called nikki sushi, sushi is OK.",False,False
+boundary,mostarda,35709337#1579632#1,"From the erbazzone emiliana to the mostarda on the cheese plate, the dishes at this restaurant are all handled with delicate care.",False,True
+boundary,cheese plate,35709337#1579632#1,"From the erbazzone emiliana to the mostarda on the cheese plate, the dishes at this restaurant are all handled with delicate care.",True,True
+false_negative,erbazzone emiliana,35709337#1579632#1,"From the erbazzone emiliana to the mostarda on the cheese plate, the dishes at this restaurant are all handled with delicate care.",True,True
+boundary,dining,35869867#649564#0,"It was such a fantastic dining experience, that I returned again the same week.",False,False
+false_positive,seafood,33070309#423221#0,"Had a lovely dinner in this dedicated seafood joint, food was well-prepared and -presented and the service was pleasant and prompt.",False,False
+false_positive,icing,32936760#1397861#7,"the icing MADE this cake, it was fluffy, not ultra sweet, creamy and light.",False,True
+false_negative,repast,32893040#1716582#1,"Speedy delivers, great food, decent prices, and friendly service combine to ensure an enjoyable repast.",False,True
+boundary,medium rare steak,35714274#1076679#2,I asked for a simple medium rare steak.,True,True
+boundary,Jerusalem market-style,35509422#0#3,"Generously garnished, organic grilled burgers are the most popular dish, but the Jerusalem market-style falafel wraps and Mediterranean salads--layered with beets, goat cheese and walnuts--are equally scrumptious.",True,True
+boundary,falafel wraps,35509422#0#3,"Generously garnished, organic grilled burgers are the most popular dish, but the Jerusalem market-style falafel wraps and Mediterranean salads--layered with beets, goat cheese and walnuts--are equally scrumptious.",True,True
+boundary,Mediterranean salads,35509422#0#3,"Generously garnished, organic grilled burgers are the most popular dish, but the Jerusalem market-style falafel wraps and Mediterranean salads--layered with beets, goat cheese and walnuts--are equally scrumptious.",True,True
+boundary,layered with beets,35509422#0#3,"Generously garnished, organic grilled burgers are the most popular dish, but the Jerusalem market-style falafel wraps and Mediterranean salads--layered with beets, goat cheese and walnuts--are equally scrumptious.",True,True
+boundary,goat cheese,35509422#0#3,"Generously garnished, organic grilled burgers are the most popular dish, but the Jerusalem market-style falafel wraps and Mediterranean salads--layered with beets, goat cheese and walnuts--are equally scrumptious.",True,False
+boundary,walnuts,35509422#0#3,"Generously garnished, organic grilled burgers are the most popular dish, but the Jerusalem market-style falafel wraps and Mediterranean salads--layered with beets, goat cheese and walnuts--are equally scrumptious.",False,False
+boundary,dining,11302357#835238#3,"Probably my worst dining experience in new york, and I'm a former waiter so I know what I'm talking about.",False,False
+false_positive,red velvet,32936760#1397861#6,"Result (red velvet): Great texture, soft and velvety, nice hint of cocoa.",True,True
+boundary,cocoa,32936760#1397861#6,"Result (red velvet): Great texture, soft and velvety, nice hint of cocoa.",False,True
+boundary,round corner table,11359762#927332#4,Ask for the round corner table next to the large window.,True,True
+boundary,window,11359762#927332#4,Ask for the round corner table next to the large window.,False,True
+boundary,pizza,32891589#573560#4,"Their twist on pizza is heatlhy, but full of flavor.",False,False
+false_positive,Pie,11351328#1638529#0,"I love the Little Pie Company as much as anyone else who has written reviews, but must discourage anyone from visiting the Grand Central location due to their RUDE service from two sales people.",False,False
+boundary,people,11351328#1638529#0,"I love the Little Pie Company as much as anyone else who has written reviews, but must discourage anyone from visiting the Grand Central location due to their RUDE service from two sales people.",False,False
+false_negative,location,33009300#626261#1,"Unfortunately, unless you live in the neighborhood, it's not in a convenient location but is more like a hidden treasure.",False,False
+boundary,display,35708055#673129#1,Didn't seem like any effort was made to the display and quality of the food.,False,True
+boundary,food,35708055#673129#1,Didn't seem like any effort was made to the display and quality of the food.,False,False
+false_positive,Glechik,32935583#854234#0,"Glechik might be way too tiny for a restaurant by Russian standards, but it is cozy and the food is simply GREAT.",False,True
+boundary,booth,11351814#1650882#5,"The other times I've gone it's romantic date heaven, you can walk in get a booth by the windows, be treated like a VIP in a not-crowded place, with great food and service.",False,True
+false_negative,place,11351814#1650882#5,"The other times I've gone it's romantic date heaven, you can walk in get a booth by the windows, be treated like a VIP in a not-crowded place, with great food and service.",False,False
+boundary,new vintages,11651065#413029#2,Somewhat disappointing wine list (only new vintages.,True,True
+false_negative,priced,11639261#426600#0,If your looking for nasty high priced food with a dash of ghetto scenery cheap BX A$$ this is the place to be!!,False,False
+false_negative,scenery,11639261#426600#0,If your looking for nasty high priced food with a dash of ghetto scenery cheap BX A$$ this is the place to be!!,False,False
+boundary,hamburger with,33069925#747092#1,new hamburger with special sauce is ok - at least better than big mac!,True,True
+boundary,sauce,33069925#747092#1,new hamburger with special sauce is ok - at least better than big mac!,False,False
+false_negative,big mac,33069925#747092#1,new hamburger with special sauce is ok - at least better than big mac!,True,True
+boundary,al dente pasta,35196520#758440#1,"Perfectly al dente pasta, not drowned in sauce -- generous portions.",True,True
+false_negative,owners,35693216#1233439#3,"To the owners; good job guys, this place is a keeper!",False,False
+false_negative,place,35709451#1061726#0,Has the warmth of a family local yet it is a great place to watch sporting events.,False,False
+false_positive,birthdays,11351762#644011#3,"The service was great, and they have a whole great deal for birthdays.",False,True
+boundary,cookies,11350496#1560668#4,My only complaint might be the fortune cookies - I've never had a cookie predict bad luck for me before I visited Kar.,False,True
+false_positive,place,11351513#832512#2,The service was dreadfully slow (the place was only half full) and a smile would have been nice...,False,False
+false_positive,a,11408372#630381#0,I went this past Saturday and had a excellent meal of consisting of a braised lamb shank with mashed potatoes.,False,True
+boundary,french fries,35709275#573688#1,The french fries -- with the kalmata dip were terrific!,True,False
+boundary,kalmata dip,35709275#573688#1,The french fries -- with the kalmata dip were terrific!,True,True
+boundary,of,11313359#650269#5,The boutique selection of wines covers a wide variety without being imposeing.,False,True
+boundary,wines,11313359#650269#5,The boutique selection of wines covers a wide variety without being imposeing.,False,False
+boundary,wraps,32896492#738746#2,They also have a great assortment of wraps if your not in the mood for traditional Mediterranean fare.,False,True
+false_negative,traditional Mediterranean fare,32896492#738746#2,They also have a great assortment of wraps if your not in the mood for traditional Mediterranean fare.,True,True
+boundary,Fresh,11351816#1162694#1,"Fresh veggies, all sorts of middle eastern spreads, cheese and falafel, soup, fish, rice, root vegetables, a rice medley, some spinach thing, lamb kebabs, cheese baclava... soooo much fooood, and all of it delicious.",False,True
+boundary,veggies,11351816#1162694#1,"Fresh veggies, all sorts of middle eastern spreads, cheese and falafel, soup, fish, rice, root vegetables, a rice medley, some spinach thing, lamb kebabs, cheese baclava... soooo much fooood, and all of it delicious.",False,True
+boundary,cheese and,11351816#1162694#1,"Fresh veggies, all sorts of middle eastern spreads, cheese and falafel, soup, fish, rice, root vegetables, a rice medley, some spinach thing, lamb kebabs, cheese baclava... soooo much fooood, and all of it delicious.",True,True
+false_negative,fooood,11351816#1162694#1,"Fresh veggies, all sorts of middle eastern spreads, cheese and falafel, soup, fish, rice, root vegetables, a rice medley, some spinach thing, lamb kebabs, cheese baclava... soooo much fooood, and all of it delicious.",False,True
+false_positive,Black Sheep,35668286#0#0,In Short The Black Sheep distinguishes itself from the Midtown pub herd with a look that's a mix of sports-bar butch and ornate kitsch.,True,True
+false_positive,sports-bar,35668286#0#0,In Short The Black Sheep distinguishes itself from the Midtown pub herd with a look that's a mix of sports-bar butch and ornate kitsch.,False,True
+false_positive,kitsch,35668286#0#0,In Short The Black Sheep distinguishes itself from the Midtown pub herd with a look that's a mix of sports-bar butch and ornate kitsch.,False,True
+false_negative,look,35668286#0#0,In Short The Black Sheep distinguishes itself from the Midtown pub herd with a look that's a mix of sports-bar butch and ornate kitsch.,False,False
+boundary,hour,35693216#1233439#1,"The happy hour is so cheap, but that does not reflect the service or the atmosphere.",False,True
+false_negative,waiting,33068909#1189415#2,"After waiting for almost an hour, the waiter brusquely told us he'd forgotten to give the kitchen our order.",False,False
+false_negative,quaility,33070383#592089#0,With all the mundane or mediocre places on 8th avenue it is nice to have one that is a step above in quaility and atmosphere.,False,True
+false_positive,spot,11651065#413029#3,"but for the value, it was a great affordable spot to enjoy a fun night out with small group.",False,False
+false_positive,night,11651065#413029#3,"but for the value, it was a great affordable spot to enjoy a fun night out with small group.",False,True
+false_positive,customers,36216551#1233442#1,the negative reviews on city search are probably from jealous competing restaurants who realize they can't compete with Temple's entire positive attitude about the proper way to treat their customers and deliver top quality food.,False,False
+false_negative,attitude,36216551#1233442#1,the negative reviews on city search are probably from jealous competing restaurants who realize they can't compete with Temple's entire positive attitude about the proper way to treat their customers and deliver top quality food.,False,False
+false_positive,wine,11351725#582163#4,We ordered a glass of wine and were finished eating and paying before the wine came.,False,False
+false_negative,place,32938222#1552119#4,"Overall, this is a nice place to take a few friends to hang out at and the service is excellent.",False,False
+false_positive,quality,32408649#945413#3,Food is excellent quality for a good restaurant price.,False,False
+false_positive,restaurant,32408649#945413#3,Food is excellent quality for a good restaurant price.,False,True
+boundary,burrito (or,33106326#864352#1,"for about eleven bucks you get a gigantic burrito (or tacos), margarita, and dessert.",True,True
+false_negative,space,11351622#0#1,The space is traditional in feel.,False,False
+false_positive,team,11538980#453602#1,the food was mediocre to be kind - the interior is small and average - the owners are a tag-team of unpleasantries - so rude and snotty i actually let out a hearty guffaw whilst dining.,False,True
+false_negative,dining,11538980#453602#1,the food was mediocre to be kind - the interior is small and average - the owners are a tag-team of unpleasantries - so rude and snotty i actually let out a hearty guffaw whilst dining.,False,False
+false_negative,wait,35196527#481646#3,"Good service, great food, good value, and never have to wait in line!",False,False
+false_positive,Offerings,35743460#0#3,Offerings like hot cakes and the Egg McMuffin sandwich are available for breakfast.,False,True
+false_negative,billed,32899414#512291#3,Cuisine is billed as asian fusion - doesn't meet the bill.,False,True
+false_negative,asian fusion,32899414#512291#3,Cuisine is billed as asian fusion - doesn't meet the bill.,True,True
+false_negative,bill,32899414#512291#3,Cuisine is billed as asian fusion - doesn't meet the bill.,False,False
+boundary,king crab salad,11351622#0#3,Creative dishes like king crab salad with passion fruit vinaigrette and fettuccine with grilled seafood in a rosemary-orange sauce are unexpected elements on an otherwise predictable bistro menu.,True,True
+boundary,fruit vinaigrette,11351622#0#3,Creative dishes like king crab salad with passion fruit vinaigrette and fettuccine with grilled seafood in a rosemary-orange sauce are unexpected elements on an otherwise predictable bistro menu.,True,True
+boundary,fettuccine with,11351622#0#3,Creative dishes like king crab salad with passion fruit vinaigrette and fettuccine with grilled seafood in a rosemary-orange sauce are unexpected elements on an otherwise predictable bistro menu.,True,True
+boundary,grilled seafood in,11351622#0#3,Creative dishes like king crab salad with passion fruit vinaigrette and fettuccine with grilled seafood in a rosemary-orange sauce are unexpected elements on an otherwise predictable bistro menu.,True,True
+boundary,rosemary-orange sauce,11351622#0#3,Creative dishes like king crab salad with passion fruit vinaigrette and fettuccine with grilled seafood in a rosemary-orange sauce are unexpected elements on an otherwise predictable bistro menu.,True,True
+boundary,bistro,11351622#0#3,Creative dishes like king crab salad with passion fruit vinaigrette and fettuccine with grilled seafood in a rosemary-orange sauce are unexpected elements on an otherwise predictable bistro menu.,False,True
+boundary,menu,11351622#0#3,Creative dishes like king crab salad with passion fruit vinaigrette and fettuccine with grilled seafood in a rosemary-orange sauce are unexpected elements on an otherwise predictable bistro menu.,False,False
+false_positive,asterisks,35170181#0#3,"Dishes denoted as ""Roy's Classics"" (marked on the menu with asterisks) are tried-and-true recipes, such as macadamia-crusted mahi mahi, or subtly sweet honey-mustard beef short ribs.",False,True
+false_negative,"""Roy's Classics""",35170181#0#3,"Dishes denoted as ""Roy's Classics"" (marked on the menu with asterisks) are tried-and-true recipes, such as macadamia-crusted mahi mahi, or subtly sweet honey-mustard beef short ribs.",True,True
+false_negative,served,35177381#521555#0,"I came to fresh expecting a great meal, and all I got was marginally so-so food served in a restaurant that was just so freezing we couldn't enjoy eating.",False,False
+boundary,chorizo appetizer,35886114#1249751#0,The lone argentine chorizo appetizer at $8.95 was a heavy fennel flavored Italian sausage like the ones that sell for $2.99/lb at the store.,True,True
+boundary,fennel flavored,35886114#1249751#0,The lone argentine chorizo appetizer at $8.95 was a heavy fennel flavored Italian sausage like the ones that sell for $2.99/lb at the store.,True,True
+boundary,Italian sausage,35886114#1249751#0,The lone argentine chorizo appetizer at $8.95 was a heavy fennel flavored Italian sausage like the ones that sell for $2.99/lb at the store.,True,True
+false_positive,Chinese,32867472#663531#2,"Best Chinese on the Upper East, prompt delivery, good value.",False,True
+boundary,wines,35938288#666236#1,"It has good music, nice tapas, an interesting selection of wines (primarily Spanish) and a lowkey hip neighborhood clientele.",False,False
+false_negative,clientele,35938288#666236#1,"It has good music, nice tapas, an interesting selection of wines (primarily Spanish) and a lowkey hip neighborhood clientele.",False,True
+boundary,chicken and shrimp dishs,32867472#663531#1,"The food is great, I love their dumplings, cold sesame noodles, chicken and shrimp dishs.",True,True
+false_negative,Waiting,11351819#985076#2,Waiting three hours before getting our entrees was a treat as well.,False,False
+false_negative,place,15069510#648179#4,It's the conversations that make this a fun place to be.,False,False
+false_positive,conversation,35695422#1464305#2,"The wine list was superb, our tapas delightful, and the quiet atmosphere perfect for good conversation.",False,True
+boundary,gourmet food,11313316#1234433#3,You can eat gourmet food at a fast food price.,True,False
+boundary,fast food price,11313316#1234433#3,You can eat gourmet food at a fast food price.,True,True
+boundary,fresh seafood,35171678#484493#1,"the dinner menu offers a variety of great entrees, including fresh seafood and huge steaks, there's also a couple of non-meat alternatives.",True,True
+boundary,portion of,35177381#521555#3,"The halibut cheek appetizer came with a generous portion of foie gras, but that's about the only positive thing I can say about the meal.",True,True
+boundary,foie gras,35177381#521555#3,"The halibut cheek appetizer came with a generous portion of foie gras, but that's about the only positive thing I can say about the meal.",True,True
+boundary,McDonald,35743460#0#2,"All-time favorites include the Big Mac, Chicken McNuggets, Filet-O-Fish sandwich and McDonald's famous french fries; lighter options like entree-sized salads are also available.",False,True
+boundary,french fries,35743460#0#2,"All-time favorites include the Big Mac, Chicken McNuggets, Filet-O-Fish sandwich and McDonald's famous french fries; lighter options like entree-sized salads are also available.",True,False
+false_positive,pizza joint,11350539#680470#2,"It's a basic pizza joint, not much to look at, but the pizza is what I go for.",True,True
+boundary,dining,35390148#588852#0,"I got the opportunity to dine at your establishment again a few weeks ago, I was in your upstrairs dining area.",False,False
+false_positive,Meat,35509422#0#4,"Meat-phobes are in luck with the extraordinary veggie burger, made from a distinctive blend of chickpeas, carrots and other vegetables and spices.",False,False
+false_positive,of,35509422#0#4,"Meat-phobes are in luck with the extraordinary veggie burger, made from a distinctive blend of chickpeas, carrots and other vegetables and spices.",False,True
+false_positive,seasonal picks,11351399#0#7,"Menus feature seasonal picks, like sweet corn-foie gras brulee.",True,True
+boundary,fast food type burgers,32894522#1633452#3,"And these are not small, wimpy fast food type burgers - these are real, full sized patties.",True,True
+boundary,staff,11351328#1638529#4,I had to flag down a third staff person for a fork... so now it's goodbye Little RUDE Pie Company.,False,False
+false_negative,fork,11351328#1638529#4,I had to flag down a third staff person for a fork... so now it's goodbye Little RUDE Pie Company.,False,True
+false_positive,restaurant,35717889#579150#0,"Great restaurant, and even greater food!",False,True
+boundary,dining,11563005#745685#4,Really Lovely dining experience in the midst of buzzing midtown area.,False,False
+boundary,Deco and,11408946#789662#3,The Deco and ambiance was really romantic.,True,True
+false_positive,gastritis,33068425#562449#3,"Finally a curry that I can eat, enjoy and not suffer from gastritis from 3 hours later.",False,True
+false_negative,place,35701421#583735#2,"This place is classy, chic, the service is warm and hospitable, and the food is outstanding.",False,False
+false_positive,credit,11538980#1053497#4,But make sure you have enough room on your credit card as the bill will leave a big dent in your wallet.,False,True
+boundary,sauces,35158410#1207085#2,They bring a sauce cart up to your table and offer you up to 7 or 8 choices of sauces for your steak (I tried them ALL).,False,False
+boundary,crust,11350539#680470#6,Likewise if you like really thin crust or really big slices then Nick and Joe's may not be your favorite.,False,False
+boundary,Greens salads,32938896#0#2,"Build a meal with side orders like Amazin' Greens salads, Buffalo Chicken Kickers and Cinna Stix.",True,True
+boundary,chili,33070588#0#2,"Thick fries, meaty chili and stuffed baked potatoes round out a menu that includes a cool, ultra-thick chocolate Frosty.",False,True
+false_positive,cattle,32936760#1397861#8,"Good cake BUT: it was not the best cake i've ever had, and definately not worth standing outside on the sidewalk being herded like cattle by indifferent and overworked employees.",False,True
+boundary,fried pancake served with,35719198#0#3,"The homage to India is most evident in the delectable roti canai appetizer, a fried pancake served with pungent curry dipping sauce, while the mango chicken offers a surprisingly sophisticated, fresh take on sweet-and-sour.",True,True
+boundary,curry dipping sauce,35719198#0#3,"The homage to India is most evident in the delectable roti canai appetizer, a fried pancake served with pungent curry dipping sauce, while the mango chicken offers a surprisingly sophisticated, fresh take on sweet-and-sour.",True,True
+false_negative,outside,33507331#1177339#1,"It doesn't look like much on the outside, but the minute you walk inside, it's a whole other atmosphere.",False,False
+false_positive,place,35693214#539116#0,I have to say the place was awesome.,False,False
+false_positive,cheese-like,35709141#1107179#3,"We requested they re-slice the sushi, and it was returned to us in small cheese-like cubes.",False,True
+false_positive,cubes,35709141#1107179#3,"We requested they re-slice the sushi, and it was returned to us in small cheese-like cubes.",False,True
+boundary,quality,11351354#412616#1,"The service, however, is a peg or two below the quality of food (horrible bartenders), and the clientele, for the most part, are rowdy, loud-mouthed commuters (this could explain the bad attitudes from the staff) getting loaded for an AC/DC concert or a Knicks game.",False,False
+boundary,food,11351354#412616#1,"The service, however, is a peg or two below the quality of food (horrible bartenders), and the clientele, for the most part, are rowdy, loud-mouthed commuters (this could explain the bad attitudes from the staff) getting loaded for an AC/DC concert or a Knicks game.",False,False
+false_negative,clientele,11351354#412616#1,"The service, however, is a peg or two below the quality of food (horrible bartenders), and the clientele, for the most part, are rowdy, loud-mouthed commuters (this could explain the bad attitudes from the staff) getting loaded for an AC/DC concert or a Knicks game.",False,True
+false_positive,show tickets,11349840#433070#7,"Unfortunately, with our show tickets, we didn't have time to sample any desserts.",True,True
+false_positive,sushi place,11313439#692431#1,"The restaurant could use a little paint, but all in all a great sushi place!",True,False
+false_negative,decoration,32944704#492723#1,"The decoration was feeling like we was on the Cairo, actually the street is part of that adventure.",False,True
+false_positive,items,11660930#655010#4,"Stick to the items the place does best, brisket, ribs, wings, cajun shrimp is good, not great.",False,True
+false_positive,bars,35509422#0#0,"Hip boutiques and bars on Ludlow add to the artsy, laid-back atmosphere at this Israeli-style takeout and eat-in burger joint.",False,False
+false_positive,takeout,35509422#0#0,"Hip boutiques and bars on Ludlow add to the artsy, laid-back atmosphere at this Israeli-style takeout and eat-in burger joint.",False,False
+false_positive,eat-in burger joint,35509422#0#0,"Hip boutiques and bars on Ludlow add to the artsy, laid-back atmosphere at this Israeli-style takeout and eat-in burger joint.",True,True
+false_positive,drinkers,35509422#0#1,"Young neighborhood trendies graze at the counter during the day, while chic, art-house drinkers with heavy doses of the munchies pile in late at night.",False,True
+false_positive,munchies,35509422#0#1,"Young neighborhood trendies graze at the counter during the day, while chic, art-house drinkers with heavy doses of the munchies pile in late at night.",False,True
+false_negative,counter,35509422#0#1,"Young neighborhood trendies graze at the counter during the day, while chic, art-house drinkers with heavy doses of the munchies pile in late at night.",False,False
+false_positive,Thai,33009300#626261#6,"Not only is this the best Thai restaurant I have been to, but it also ranks as one of my favorite places to dine.",False,False
+false_positive,Westernized,35196527#481646#0,"My Chelsea's impressive and creative menu includes modern, Westernized Japanese dishes such as Foie Gras Unagi Napolean, Jap style hamburger steak, spicy cod roe spaghetti, black cod with miso base, and rack of lamb in black truffle sauce, to name a few.",False,True
+boundary,"Jap style hamburger steak,",35196527#481646#0,"My Chelsea's impressive and creative menu includes modern, Westernized Japanese dishes such as Foie Gras Unagi Napolean, Jap style hamburger steak, spicy cod roe spaghetti, black cod with miso base, and rack of lamb in black truffle sauce, to name a few.",True,True
+boundary,"spicy cod roe spaghetti,",35196527#481646#0,"My Chelsea's impressive and creative menu includes modern, Westernized Japanese dishes such as Foie Gras Unagi Napolean, Jap style hamburger steak, spicy cod roe spaghetti, black cod with miso base, and rack of lamb in black truffle sauce, to name a few.",True,True
+false_positive,Diner,11359613#884374#0,The food is consistant and good but how it got name Best Diner In Manhattan is beyond me.,False,False
+boundary,veggies,11349840#433070#6,"The pasta primavera was outstanding as well, lots of fresh veggies.",False,True
+false_negative,flan,35693083#822138#1,Being Puerto Rican I know a thing or two about flan and this place serves one of the best (I hope Mom doesn't read this!).,False,True
+false_positive,Hanx,32927541#579582#0,"Been to the one in Brooklyn for over 25 years, now I dont have to go over the bridge for the best pizza ....Hanx",False,True
+false_negative,takeout,35709275#573688#2,"Highly recommended...  As stated, I haven't dined *in* the restaurant but stopped by there to pick up takeout and it seems a very relaxing place; also, the bar looks nice.",False,False
+false_negative,place,35709275#573688#2,"Highly recommended...  As stated, I haven't dined *in* the restaurant but stopped by there to pick up takeout and it seems a very relaxing place; also, the bar looks nice.",False,False
+boundary,sushi selection,33069925#747092#3,"but, the filet mignon was not very good at all cocktail hour includes free appetizers (nice non-sushi selection).",True,True
+false_negative,served,11351725#582163#3,It took about 2 1/2 hours to be served our 2 courses.,False,False
+false_negative,place,11359764#1373169#1,Who said go when the place is quiet during the day?,False,False
+false_negative,size,35698351#821341#1,Can be a bit busy around peak times because of the size.,False,True
+false_negative,place,11351360#1704700#0,"I was on jury duty, rode my bike up Centre Street on my lunch break and came across this great little place with awesome chicken tacos and Hibiscus lemonade.",False,False
+false_negative,place,36072604#1106889#4,Very nice touch that very much fits the place.,False,False
+false_positive,landscaping,11350033#1264371#2,"However, there is just something so great about being outdoors, in great landscaping, enjoying a casual drink that makes going to this place worthwhile.",False,True
+boundary,drink,11350033#1264371#2,"However, there is just something so great about being outdoors, in great landscaping, enjoying a casual drink that makes going to this place worthwhile.",False,False
+false_negative,outdoors,11350033#1264371#2,"However, there is just something so great about being outdoors, in great landscaping, enjoying a casual drink that makes going to this place worthwhile.",False,True
+false_negative,place,11350033#1264371#2,"However, there is just something so great about being outdoors, in great landscaping, enjoying a casual drink that makes going to this place worthwhile.",False,False
+false_positive,mix,11350033#1264371#5,A plus was the good mix of people in their twenties that provided for great eye-candy while I was there.,False,True
+false_positive,eye-candy,11350033#1264371#5,A plus was the good mix of people in their twenties that provided for great eye-candy while I was there.,False,True
+false_positive,comments,11651065#413029#1,"The comments about fried foods is correct (below) but the other dishes, including the lamb entree and many of the salads (avocado shrimp) were quite good.",False,True
+false_positive,book,11349445#757796#4,It's best to go on a cold night with a close friend or a good book.,False,True
+boundary,dabs,32897564#894393#1,The sauce is excellent (very fresh) with dabs of real mozzarella.,False,True
+boundary,mozzarella,32897564#894393#1,The sauce is excellent (very fresh) with dabs of real mozzarella.,False,False
+false_negative,people,11349845#1188496#2,"Don't ever bother - the drinks were awful, but it was the people who work there that really made this the worst experience at dining.",False,False
+false_negative,place,33070305#1312437#5,"The room is a little plain, but it's difficult to make such a small place exciting and I would not suggest that as a reason not to go.",False,False
+false_positive,place,32408649#945413#0,Before the place didn't call my attention.,False,False
+boundary,female],35670845#1650649#3,"And all the [female] servers are cute too, which is always nice.",True,True
+boundary,servers,35670845#1650649#3,"And all the [female] servers are cute too, which is always nice.",False,False
+boundary,chocolate,35170181#0#5,"The best dessert, a chocolate and peanut butter tart, isn't particularly Hawaiian, but it's a small world when it comes to sweets.",False,True
+boundary,peanut butter tart,35170181#0#5,"The best dessert, a chocolate and peanut butter tart, isn't particularly Hawaiian, but it's a small world when it comes to sweets.",True,True
+boundary,level,35816071#637243#3,"The room is a gorgeous, bi-level space and the long bar perfect for a drink.",False,True
+boundary,space,35816071#637243#3,"The room is a gorgeous, bi-level space and the long bar perfect for a drink.",False,False
+boundary,bar,35816071#637243#3,"The room is a gorgeous, bi-level space and the long bar perfect for a drink.",False,False
+false_positive,bday party,32950061#1264345#3,I was especially impressed during the bday party when the waitstaff went above and beyond in helping me decorate and bring out a bday cake as well as offering prompt and friendly service to a 15 person party.,True,True
+false_positive,bday cake,32950061#1264345#3,I was especially impressed during the bday party when the waitstaff went above and beyond in helping me decorate and bring out a bday cake as well as offering prompt and friendly service to a 15 person party.,True,True
+boundary,chicken and,32935729#785247#4,The chicken and falafel platters were nondescript combinations with fresh leaf salad.,True,True
+boundary,falafel platters,32935729#785247#4,The chicken and falafel platters were nondescript combinations with fresh leaf salad.,True,True
+false_positive,job,11351628#404492#8,"several times and put up with the waiters' bad manners, knowing that their job isn't easy.",False,True
+false_positive,kitchen,11464511#471981#1,We were seated next to a couple whose kitchen was being renovated and we agreed since we're all foodies who eat out a lot - that this wasn't a place we'd return to.,False,False
+false_positive,foodies,11464511#471981#1,We were seated next to a couple whose kitchen was being renovated and we agreed since we're all foodies who eat out a lot - that this wasn't a place we'd return to.,False,True
+boundary,fresh,11432442#650772#2,"The guac is fresh, yet lacking flavor, we like to add our fresh salsa into it.",False,True
+boundary,salsa,11432442#650772#2,"The guac is fresh, yet lacking flavor, we like to add our fresh salsa into it.",False,True
+boundary,menu,11313290#1139539#1,"The new menu has a few creative items,they were smart enough to keep some of the old favorites (but they raised the prices), the staff is friendly most of the time, but I must agree with the person that wrote about their favorite words: No, can't, sorry..., boy, they won't bend the rules for anyone.",False,False
+false_positive,black sheep,35668286#0#2,""" The menu includes pub fare--burgers, steaks and shepherds pie--and even a portabella lasagna for those black sheep known as ""vegetarians.",True,True
+boundary,Irish bartender,35709451#1061726#3,Sweet Irish bartender is always happy and able to bring a smile to my friends a my face.,True,True
+false_positive,restaurant,11482070#503858#3,"Although the restaurant itself is nice, I prefer not to go for the food.",False,True
+boundary,appetizers,11351628#404492#3,"Creamy appetizers--taramasalata, eggplant salad, and Greek yogurt (with cuccumber, dill, and garlic) taste excellent when on warm pitas.",False,False
+boundary,Greek yogurt,11351628#404492#3,"Creamy appetizers--taramasalata, eggplant salad, and Greek yogurt (with cuccumber, dill, and garlic) taste excellent when on warm pitas.",True,True
+boundary,cuccumber,11351628#404492#3,"Creamy appetizers--taramasalata, eggplant salad, and Greek yogurt (with cuccumber, dill, and garlic) taste excellent when on warm pitas.",False,True
+boundary,dill,11351628#404492#3,"Creamy appetizers--taramasalata, eggplant salad, and Greek yogurt (with cuccumber, dill, and garlic) taste excellent when on warm pitas.",False,True
+boundary,garlic,11351628#404492#3,"Creamy appetizers--taramasalata, eggplant salad, and Greek yogurt (with cuccumber, dill, and garlic) taste excellent when on warm pitas.",False,False
+boundary,pitas,11351628#404492#3,"Creamy appetizers--taramasalata, eggplant salad, and Greek yogurt (with cuccumber, dill, and garlic) taste excellent when on warm pitas.",False,True

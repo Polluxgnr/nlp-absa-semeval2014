@@ -1,4 +1,4 @@
-# Error analysis: `electra-small\atsc_laptops_pair`
+# Error analysis: `electra-small/atsc_laptops_pair`
 
 ## Polarity errors: 155 of 638 aspects
 

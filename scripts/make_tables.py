@@ -129,6 +129,19 @@ def main(tag: str) -> str:
             summary[f"ablation_{key}"] = {"macro_f1": run[0]["macro_f1"], **t}
             md.append(f"| {label} | {fmt(run[0]['macro_f1'], atsc_ci(run[1]))} | {fmt(run[0]['accuracy'])} | "
                       f"{-100 * t['delta']:+.1f} | {p_str(t['p_value'])} |")
+        blind = load_run(tag, "abl_atsc_laptops_sentence_only")
+        if blind:  # where should knowing the aspect matter? Sentences mixing several opinions.
+            md.append("\nAspect given vs not, split by sentence type (laptops):\n")
+            md.append("| Subset | n aspects | pair macro-F1 | sentence-only macro-F1 | Δ | p |\n|---|---|---|---|---|---|")
+            for label, keep in (("mixed opinions", True), ("single opinion", False)):
+                idx = [i for i, r in enumerate(main_run[1]) if r.get("mixed") == keep]
+                a_rows, b_rows = [main_run[1][i] for i in idx], [blind[1][i] for i in idx]
+                (sa, n_sub), (sb, _) = atsc_stat(a_rows), atsc_stat(b_rows)
+                t = paired_bootstrap(sa, sb, n_sub)
+                summary[f"aspect_input_{label.split()[0]}"] = {"n": len(idx), **t}
+                full = np.arange(n_sub)
+                md.append(f"| {label} | {len(idx)} | {fmt(sa(full))} | {fmt(sb(full))} | "
+                          f"{100 * t['delta']:+.1f} | {p_str(t['p_value'])} |")
         seeds = [load_run(tag, n) for n in ("atsc_laptops_pair", "atsc_laptops_pair_seed1", "atsc_laptops_pair_seed2")]
         f1s = [s[0]["macro_f1"] for s in seeds if s]
         if len(f1s) > 1:
