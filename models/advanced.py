@@ -24,6 +24,7 @@ import torch
 from torch import nn
 from transformers import AutoModel, AutoTokenizer
 
+from models.crf import CRF, pack
 from models.utils import BIO2ID, Span
 
 # Inline aspect markers for the "marker" ablation. Plain characters on purpose: new special
@@ -182,15 +183,51 @@ class AspectClassifier(_EncoderBase):
         return self.head(self.dropout(rep))
 
 
-class TokenTagger(_EncoderBase):
-    """BIO tagger for aspect term extraction."""
+def text_token_mask(batch: Encoded) -> torch.Tensor:
+    """(B, T) 1 on sub-tokens that cover sentence characters (not [CLS], [SEP] or padding)."""
+    rows = [[int(oe > os) for os, oe in row] for row in batch.offsets or []]
+    return torch.tensor(rows, dtype=torch.long, device=batch.input_ids.device)
 
-    def __init__(self, model_name: str, **kw) -> None:
+
+class TokenTagger(_EncoderBase):
+    """BIO tagger for aspect term extraction, with an optional CRF output layer.
+
+    Without CRF each sub-token's tag is the argmax of its own logits. With ``use_crf`` the
+    logits become emission scores of a linear-chain CRF (see models/crf.py), trained with
+    the sequence log-likelihood and decoded with Viterbi.
+    """
+
+    def __init__(self, model_name: str, use_crf: bool = False, **kw) -> None:
         super().__init__(model_name, **kw)
         self.head = nn.Linear(self.hidden, len(BIO2ID))
+        self.crf = CRF(len(BIO2ID)) if use_crf else None
 
     def forward(self, batch: Encoded) -> torch.Tensor:
         return self.head(self.dropout(self.encode(batch.input_ids, batch.attention_mask)))
+
+    def crf_loss(self, batch: Encoded) -> torch.Tensor:
+        """CRF negative log-likelihood on the labelled sub-tokens."""
+        assert self.crf is not None and batch.labels is not None
+        mask = (batch.labels != -100).long()
+        emissions, packed_mask = pack(self(batch), mask)
+        tags, _ = pack(batch.labels.clamp(min=0), mask)
+        return self.crf.neg_log_likelihood(emissions, tags, packed_mask)
+
+    def predict_tags(self, batch: Encoded) -> list[list[int]]:
+        """Tag ids per sub-token (O on special tokens), by Viterbi or by argmax."""
+        logits = self(batch)
+        if self.crf is None:
+            return logits.argmax(-1).tolist()
+        mask = text_token_mask(batch)
+        emissions, packed_mask = pack(logits, mask)
+        paths = self.crf.decode(emissions, packed_mask)
+        out = []
+        for b, path in enumerate(paths):  # scatter the packed path back to sub-token positions
+            row = [BIO2ID["O"]] * logits.shape[1]
+            for pos, tag in zip(mask[b].nonzero(as_tuple=True)[0].tolist(), path):
+                row[pos] = tag
+            out.append(row)
+        return out
 
 
 class JointABSA(_EncoderBase):

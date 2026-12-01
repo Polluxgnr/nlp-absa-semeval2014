@@ -38,6 +38,7 @@ from models.advanced import (
     load_tokenizer,
 )
 from models.utils import POL2ID, POLARITIES, set_seed, write_jsonl
+from src.augmentation import augment_negation
 from src.evaluation import (
     ate_metrics,
     atsc_metrics,
@@ -116,6 +117,10 @@ def _pair_data(cfg: dict, split: str):
     rows = _limit(cfg, [r for d in domains for r in load_split(d, split)])
     if cfg["task"] == "atsc":
         X, y, meta = atsc_data(rows)
+        if split == "train" and cfg.get("augment_negation"):  # train only: dev/test stay untouched
+            X, y, added = augment_negation(X, y, [m["id"] for m in meta])
+            meta = meta + [{"id": f"aug-{i}", "augmented": True} for i in range(added)]
+            print(f"negation augmentation: +{added} training examples", flush=True)
         return X, [POL2ID[label] for label in y], None, meta
     X, y, second, meta = [], [], [], []
     for r in rows:  # acsa: one example per (sentence, category)
@@ -210,8 +215,9 @@ def run_tagging_task(cfg: dict) -> dict:
     tok = load_tokenizer(cfg["model_name"])
     joint = cfg["task"] == "joint"
     Model = JointABSA if joint else TokenTagger
+    extra = {} if joint else {"use_crf": cfg.get("use_crf", False)}
     model = Model(cfg["model_name"], freeze_encoder=cfg.get("freeze_encoder", False),
-                  dropout=cfg.get("dropout", 0.1)).to(device)
+                  dropout=cfg.get("dropout", 0.1), **extra).to(device)
     domains = cfg.get("train_domains", [cfg["domain"]])
     train = _limit(cfg, [r for d in domains for r in load_split(d, "train")])
     dev, test = _limit(cfg, load_split(cfg["domain"], "dev")), _limit(cfg, load_split(cfg["domain"], "test"))
@@ -232,6 +238,8 @@ def run_tagging_task(cfg: dict) -> dict:
     def step_loss(idx):
         enc, masks, pols = encode([train[i] for i in idx])
         if not joint:
+            if model.crf is not None:
+                return model.crf_loss(enc)
             logits = model(enc)
             return tag_loss(logits.reshape(-1, 3), enc.labels.reshape(-1))
         # Teacher forcing: the polarity head is trained on gold spans, so early on it does not
@@ -249,8 +257,10 @@ def run_tagging_task(cfg: dict) -> dict:
             for idx in batches(len(rows), cfg.get("eval_batch_size", 64)):
                 chunk = [rows[i] for i in idx]
                 enc = to_device(encode_tagging(tok, [r["text"] for r in chunk], None, cfg["max_len"]), device)
-                tag_logits = model(enc) if not joint else model(enc.input_ids, enc.attention_mask)[0]
-                tags = tag_logits.argmax(-1).cpu().tolist()
+                if joint:
+                    tags = model(enc.input_ids, enc.attention_mask)[0].argmax(-1).cpu().tolist()
+                else:
+                    tags = model.predict_tags(enc)
                 pred_spans = [decode_tags(r["text"], enc.offsets[b], tags[b]) for b, r in enumerate(chunk)]
                 spans_out += pred_spans
                 if joint:

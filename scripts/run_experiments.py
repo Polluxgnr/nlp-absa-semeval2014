@@ -48,6 +48,11 @@ SUITE: dict[str, dict] = {
     # --- seeds for the main ATSC model (variance)
     "atsc_laptops_pair_seed1": {"task": "atsc", "domain": "laptops", "seed": 1},
     "atsc_laptops_pair_seed2": {"task": "atsc", "domain": "laptops", "seed": 2},
+    # --- improvements driven by the error analysis
+    "abl_ate_laptops_crf": {"task": "ate", "domain": "laptops", "use_crf": True},          # boundary errors
+    "abl_ate_restaurants_crf": {"task": "ate", "domain": "restaurants", "use_crf": True},
+    "abl_atsc_laptops_negaug": {"task": "atsc", "domain": "laptops", "augment_negation": True},  # negation errors
+    "abl_atsc_restaurants_negaug": {"task": "atsc", "domain": "restaurants", "augment_negation": True},
     # --- implicit aspects: category sentiment (restaurants only)
     "acsa_restaurants": {"task": "acsa", "domain": "restaurants", "epochs": 3},
 }

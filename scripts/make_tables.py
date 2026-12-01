@@ -79,6 +79,25 @@ def main(tag: str) -> str:
         md.append(f"| {tag} joint model (polarity head, gold spans) | "
                   f"{fmt(summary.get('joint_laptops_atsc_on_gold'))} | – | {fmt(summary.get('joint_restaurants_atsc_on_gold'))} | – |")
 
+    for shots in (0, 3):  # prompted LLM baselines (scripts/llm_baseline.py), if they were run
+        cells, name = [], None
+        for d in ("laptops", "restaurants"):
+            found = sorted((R / "runs" / "llm").glob(f"*_{shots}shot_{d}/metrics.json"))
+            if found:
+                m = json.loads(found[0].read_text())
+                name = m["model"]
+                cells += [fmt(m["macro_f1"], m["macro_f1_ci"]), fmt(m["accuracy"])]
+            else:
+                cells += ["–", "–"]
+        if name:
+            md.append(f"| LLM {name.split('/')[-1]}, {shots}-shot prompt (no fine-tuning) | " + " | ".join(cells) + " |")
+    neg = [load_run(tag, f"abl_atsc_{d}_negaug") for d in ("laptops", "restaurants")]
+    if any(neg):
+        cells = []
+        for r in neg:
+            cells += [fmt(r[0]["macro_f1"], atsc_ci(r[1])), fmt(r[0]["accuracy"])] if r else ["–", "–"]
+        md.append(f"| {tag} pair + negation augmentation | " + " | ".join(cells) + " |")
+
     md.append("\n**Significance vs TF-IDF + LR (paired bootstrap on macro-F1):**\n")
     for d in ("laptops", "restaurants"):
         run = load_run(tag, f"atsc_{d}_pair")
@@ -124,10 +143,11 @@ def main(tag: str) -> str:
         lap, rest = base["laptops"][f"ate/{name}"], base["restaurants"][f"ate/{name}"]
         md.append(f"| {label} | {fmt(lap['f1'], lap['f1_ci'])} | {fmt(lap['precision'])} / {fmt(lap['recall'])} | "
                   f"{fmt(rest['f1'], rest['f1_ci'])} | {fmt(rest['precision'])} / {fmt(rest['recall'])} |")
-    for prefix, label in [("ate", f"{tag} BIO tagger"), ("joint", f"{tag} joint model (tagging head)")]:
+    for prefix, label in [("ate", f"{tag} BIO tagger"), ("abl_ate", f"{tag} BIO tagger + CRF"),
+                          ("joint", f"{tag} joint model (tagging head)")]:
         cells = []
         for d in ("laptops", "restaurants"):
-            run = load_run(tag, f"{prefix}_{d}")
+            run = load_run(tag, f"{prefix}_{d}_crf" if prefix == "abl_ate" else f"{prefix}_{d}")
             m = run[0] if run else {}
             cells += [fmt(m.get("ate_f1"), m.get("ate_f1_ci")), f"{fmt(m.get('ate_precision'))} / {fmt(m.get('ate_recall'))}"]
         md.append(f"| {label} | " + " | ".join(cells) + " |")

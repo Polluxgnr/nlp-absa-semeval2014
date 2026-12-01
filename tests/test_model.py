@@ -162,3 +162,85 @@ def test_span_pool_falls_back_to_first_token():
     h = torch.arange(12, dtype=torch.float).reshape(1, 3, 4)
     assert torch.equal(span_pool(h, torch.zeros(1, 3)), h[:, 0])
     assert torch.equal(span_pool(h, torch.tensor([[0.0, 1.0, 1.0]])), h[0, 1:].mean(0, keepdim=True))
+
+
+# ------------------------------------------------------------------------ CRF
+def test_crf_viterbi_matches_brute_force():
+    """Viterbi must return the highest-scoring path among all 3^L sequences."""
+    import itertools
+
+    from models.crf import CRF
+
+    torch.manual_seed(0)
+    crf = CRF(3)
+    em = torch.randn(1, 4, 3)
+    mask = torch.ones(1, 4, dtype=torch.long)
+
+    def score(path):
+        t = torch.tensor([path])
+        return float(crf._score(em, t, mask))
+
+    best = max(itertools.product(range(3), repeat=4), key=score)
+    assert crf.decode(em, mask)[0] == list(best)
+
+
+def test_crf_partition_is_logsumexp_of_all_paths():
+    import itertools
+
+    from models.crf import CRF
+
+    torch.manual_seed(1)
+    crf = CRF(3)
+    em = torch.randn(1, 3, 3)
+    mask = torch.ones(1, 3, dtype=torch.long)
+    scores = torch.tensor([float(crf._score(em, torch.tensor([p]), mask))
+                           for p in itertools.product(range(3), repeat=3)])
+    assert float(crf._log_partition(em, mask)) == pytest.approx(float(torch.logsumexp(scores, 0)), abs=1e-4)
+
+
+def test_crf_respects_padding():
+    from models.crf import CRF, pack
+
+    crf = CRF(3)
+    em = torch.randn(2, 5, 3)
+    mask = torch.tensor([[0, 1, 1, 1, 0], [0, 1, 1, 0, 0]])  # [CLS] w w w [SEP] / padded
+    packed, pmask = pack(em, mask)
+    paths = crf.decode(packed, pmask)
+    assert [len(p) for p in paths] == [3, 2]
+    loss = crf.neg_log_likelihood(packed, torch.zeros(2, 3, dtype=torch.long), pmask)
+    assert torch.isfinite(loss) and loss > 0
+
+
+def test_token_tagger_with_crf(tiny):
+    tok, make = tiny
+    tagger = TokenTagger("tiny", use_crf=True, encoder=make())
+    enc = encode_tagging(tok, [TEXT, "the screen"], [GOLD, [(4, 10)]])
+    loss = tagger.crf_loss(enc)
+    loss.backward()
+    tags = tagger.predict_tags(enc)
+    assert len(tags) == 2 and len(tags[0]) == enc.input_ids.shape[1]
+
+
+# --------------------------------------------------------------- augmentation
+def test_negation_augmentation_flips_positive_only():
+    from src.augmentation import augment_negation, negate_example
+
+    lex = {"great": 3.1, "bad": -2.5}
+    out = negate_example("The screen is great.", (4, 10), "positive", lex)
+    assert out == ("The screen is not great.", (4, 10), "negative")
+    assert negate_example("The screen is bad.", (4, 10), "negative", lex) is None   # never negate a negative
+    assert negate_example("The screen is not great.", (4, 10), "positive", lex) is None  # already negated
+    X = [("The screen is great.", (4, 10)), ("The screen is great and the keys too.", (4, 10))]
+    _, y, added = augment_negation(X, ["positive", "positive"], ["s1", "s2"])
+    assert added == 2 and y[-1] == "negative"
+
+
+# ------------------------------------------------------------------ LLM parse
+def test_llm_answer_parsing():
+    from scripts.llm_baseline import build_messages, parse_label
+
+    assert parse_label(" Negative.") == ("negative", True)
+    assert parse_label("I think it is positive") == ("positive", True)
+    assert parse_label("unsure") == ("neutral", False)
+    msgs = build_messages("Great screen.", "screen", [("Bad keys.", "keys", "negative")])
+    assert [m["role"] for m in msgs] == ["system", "user", "assistant", "user"]
