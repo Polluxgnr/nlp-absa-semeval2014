@@ -207,11 +207,12 @@ def main(tag: str, small: str = "electra-small") -> None:
               lambda: fig_errors(tags), lambda: fig_curves(tags)):
         f()
         plt.close("all")
-    html, pdf = ROOT / "report.html", ROOT / "report.pdf"
-    subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                    f"--print-to-pdf={pdf}", html.resolve().as_uri()], check=True, capture_output=True, timeout=180)
-    shutil.copyfile(pdf, "report.pdf")  # the brief expects report.pdf at the repository root
-    print(f"wrote {pdf} and ./report.pdf")
+    for name in ("report", "slides"):  # the paper, and the deck used in the video
+        html, pdf = ROOT / f"{name}.html", ROOT / f"{name}.pdf"
+        subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                        f"--print-to-pdf={pdf}", html.resolve().as_uri()], check=True, capture_output=True, timeout=180)
+    shutil.copyfile(ROOT / "report.pdf", "report.pdf")  # the brief expects report.pdf at the repository root
+    print("wrote report.pdf and report/slides.pdf")
 
 
 if __name__ == "__main__":

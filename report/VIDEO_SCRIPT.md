@@ -1,18 +1,27 @@
 # Script de la vidéo · 11 minutes 20 (le sujet demande 10 à 15)
 
-Ce script est écrit comme on parle, avec des phrases simples. Ne le lis pas mot à mot : lis-le deux
-ou trois fois, puis dis-le avec tes mots. Le prof pose des questions après, il faut que tu puisses
-expliquer chaque phrase.
+Ce script est écrit comme on parle, avec des phrases simples. Ne le lisez pas mot à mot : lisez-le deux
+ou trois fois, puis dites-le avec vos mots. Le prof peut poser des questions après : chacun doit pouvoir
+expliquer chaque phrase, même celles de l'autre.
+
+**Deux voix.** Pollux et Saty alternent par section (indiqué dans chaque titre). Chacun dit « je » pour ce
+qu'il présente et « on » pour le projet. Changer de voix toutes les 1 à 2 minutes rend la vidéo plus vivante.
+
+**Support.** Les diapositives `report/slides.pdf` (13 pages) servent de fil conducteur ; on passe sur la démo,
+le code ou le rapport quand le script l'indique.
 
 - 🎬 = ce qu'on montre à l'écran
 - 🗣️ = ce qu'on dit
 - ⏱️ = le temps à viser
+- 🎤 = qui parle
+- 🖥️ = la diapositive
 
 Tous les chiffres viennent de `results/tables_roberta-base.md` (RoBERTa-base, GPU) et de `results/tables.md`
 (ELECTRA-small, CPU). Le rapport (`report.pdf`) contient les mêmes chiffres.
 
 ### Avant d'enregistrer
 
+0. Ouvrir `report/slides.pdf` en plein écran (diapositive 1).
 1. Lancer la démo : `streamlit run app.py`, choisir **laptops** et **transformer**, cliquer une fois sur Analyse
    pour que le modèle soit chargé.
 2. Ouvrir dans des onglets : le repo GitHub, `report.pdf` (tableaux 2, 3 et 4, figure 4), `results/tables_roberta-base.md`,
@@ -22,37 +31,41 @@ Tous les chiffres viennent de `results/tables_roberta-base.md` (RoBERTa-base, GP
 
 ---
 
-## 1. Le problème (⏱️ 0:00 → 0:50)
+## 1. Le problème (⏱️ 0:00 → 0:50) · 🎤 Pollux
+
+🖥️ Diapositive 2.
 
 🎬 La démo. Dans la zone de texte : *« The battery life is amazing but the screen is too dim and support never answered. »* Ne pas encore cliquer.
 
 🗣️
-> Bonjour, je vais vous présenter mon projet d'analyse de sentiment par aspect.
+> Bonjour, je suis Pollux, et avec Saty on va vous présenter notre projet d'analyse de sentiment par aspect.
 >
 > Regardez cet avis. Est-ce qu'il est positif ou négatif ? En fait, les deux. Le client adore la batterie,
 > il n'aime pas l'écran, et il est fâché contre le support. Si on donne une seule note à tout l'avis, on
 > perd exactement l'information utile pour l'entreprise.
 >
-> Mon système fait donc deux choses : il trouve les aspects dont parle l'avis, ici « battery life »,
+> Notre système fait donc deux choses : il trouve les aspects dont parle l'avis, ici « battery life »,
 > « screen » et « support », et il donne l'opinion sur chacun.
 
 🎬 Cliquer sur **Analyse**. Les aspects s'affichent en couleur.
 
 > Voilà le résultat. Je vais vous montrer comment je l'ai construit, comment je l'ai évalué, et où il se trompe encore.
 
-## 2. Les données (⏱️ 0:50 → 2:00)
+## 2. Les données (⏱️ 0:50 → 2:00) · 🎤 Saty
+
+🖥️ Diapositive 3.
 
 🎬 Le README, section **Dataset**, le tableau.
 
 🗣️
-> J'utilise le benchmark SemEval 2014, tâche 4. Ce sont des avis en anglais sur des ordinateurs portables
+> On utilise le benchmark SemEval 2014, tâche 4. Ce sont des avis en anglais sur des ordinateurs portables
 > et sur des restaurants. Chaque aspect est annoté avec sa position exacte dans la phrase et sa polarité :
 > positive, négative ou neutre.
 >
 > On a environ 3 000 phrases d'entraînement par domaine. J'ai pris les deux domaines pour vérifier que
 > mes conclusions tiennent sur les deux, et pour mesurer ce qui se passe quand on change de domaine.
 >
-> J'ai fait trois choix importants dès le départ.
+> On a fait trois choix importants dès le départ.
 >
 > Premièrement, j'ai réservé 10 % de l'entraînement comme jeu de validation. C'est lui qui me sert à
 > choisir les réglages. Le jeu de test, je ne le regarde qu'une seule fois, à la fin. Sinon, je
@@ -65,7 +78,9 @@ Tous les chiffres viennent de `results/tables_roberta-base.md` (RoBERTa-base, GP
 > « positif » a donc plus de 50 % d'accuracy, mais il ne sert à rien. C'est pour ça que j'utilise le
 > **macro-F1** : il donne le même poids aux trois classes, donc le modèle doit aussi réussir le négatif et le neutre.
 
-## 3. La méthode (⏱️ 2:00 → 4:30)
+## 3. La méthode (⏱️ 2:00 → 4:30) · 🎤 Pollux
+
+🖥️ Diapositives 4 et 5.
 
 🎬 Le README, section **Model Architecture**.
 
@@ -111,7 +126,9 @@ Tous les chiffres viennent de `results/tables_roberta-base.md` (RoBERTa-base, GP
 > Tout est dans un fichier de configuration, avec des seeds fixées. N'importe quel résultat se relance
 > avec une seule commande. Et chaque choix est justifié dans ce tableau du README.
 
-## 4. Les résultats (⏱️ 4:30 → 6:30)
+## 4. Les résultats (⏱️ 4:30 → 6:30) · 🎤 Saty
+
+🖥️ Diapositives 6 et 7.
 
 🎬 `report.pdf`, tableau 2.
 
@@ -143,7 +160,9 @@ Tous les chiffres viennent de `results/tables_roberta-base.md` (RoBERTa-base, GP
 > les ordinateurs : autant que RoBERTa. Mais sur les restaurants, il reste 8 points en dessous. Il est douze fois
 > plus gros, et il ne sait pas trouver les aspects tout seul. Ce que je retiens : les trois exemples valent 15 points.
 
-## 5. Les ablations (⏱️ 6:30 → 8:00)
+## 5. Les ablations (⏱️ 6:30 → 8:00) · 🎤 Pollux
+
+🖥️ Diapositive 8.
 
 🎬 `report.pdf`, tableau 3 et figure 3.
 
@@ -169,7 +188,9 @@ Tous les chiffres viennent de `results/tables_roberta-base.md` (RoBERTa-base, GP
 > donc le régler pour chaque encodeur. Et avec trois seeds, le score varie de moins d'un point : je n'interprète pas
 > les écarts plus petits.
 
-## 6. L'analyse d'erreurs (⏱️ 8:00 → 9:50)
+## 6. L'analyse d'erreurs (⏱️ 8:00 → 9:50) · 🎤 Saty
+
+🖥️ Diapositives 9 et 10.
 
 🎬 `report.pdf`, tableau 4 et figure 4.
 
@@ -202,7 +223,9 @@ Tous les chiffres viennent de `results/tables_roberta-base.md` (RoBERTa-base, GP
 >
 > Un résultat négatif bien expliqué, c'est aussi un résultat : la suite, ce sont de meilleures données, pas des règles.
 
-## 7. La démo (⏱️ 9:50 → 10:50)
+## 7. La démo (⏱️ 9:50 → 10:50) · 🎤 Pollux
+
+🖥️ Diapositive 12, puis la démo.
 
 🎬 Retour sur la démo. Faire les actions dans cet ordre.
 
@@ -220,7 +243,9 @@ Tous les chiffres viennent de `results/tables_roberta-base.md` (RoBERTa-base, GP
 5. 🎬 Revenir au premier onglet, vider la zone de texte, cliquer sur Analyse.
    > Si le texte est vide, le modèle ne plante pas : il affiche un message clair.
 
-## 8. Conclusion (⏱️ 10:50 → 11:20)
+## 8. Conclusion (⏱️ 10:50 → 11:20) · 🎤 Saty, puis Pollux pour le mot de la fin
+
+🖥️ Diapositive 13.
 
 🎬 La page du repo GitHub.
 

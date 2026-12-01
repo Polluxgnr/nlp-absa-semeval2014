@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ABSA on SemEval-2014: slides</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+:root { --ink: #16202e; --muted: #5b6676; --blue: #2a5d9f; --light: #86acd9; --pos: #1d7a4a; --neg: #b3362c; --neu: #7a8392; --bg: #ffffff; --soft: #f3f6fa; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #ccc; }
+section { width: 1280px; height: 720px; padding: 56px 72px; background: var(--bg); position: relative; page-break-after: always; overflow: hidden; margin: 0 auto 12px; }
+h1 { font-size: 46px; margin: 0 0 14px; line-height: 1.1; }
+h2 { font-size: 34px; margin: 0 0 22px; color: var(--blue); }
+p, li { font-size: 22px; line-height: 1.45; }
+ul { margin: 0; padding-left: 26px; }
+li { margin-bottom: 10px; }
+.sub { font-size: 24px; color: var(--muted); }
+.foot { position: absolute; bottom: 22px; left: 72px; right: 72px; font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.card { background: var(--soft); border-radius: 12px; padding: 18px 22px; }
+.card h3 { margin: 0 0 8px; font-size: 22px; }
+.card p { font-size: 18px; margin: 0; }
+.big { font-size: 64px; font-weight: 700; color: var(--blue); line-height: 1; }
+.review { font-size: 30px; line-height: 1.6; background: var(--soft); padding: 26px 30px; border-radius: 12px; }
+.a { padding: 2px 8px; border-radius: 6px; color: #fff; font-weight: 600; }
+.pos { background: var(--pos); } .neg { background: var(--neg); } .neu { background: var(--neu); }
+table { border-collapse: collapse; font-size: 20px; width: 100%; }
+th, td { padding: 8px 12px; border-bottom: 1px solid #d6dce4; text-align: left; }
+th { color: var(--muted); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+tr.hl td { font-weight: 700; color: var(--blue); }
+img.fig { width: 100%; }
+.take { position: absolute; bottom: 60px; left: 72px; right: 72px; font-size: 22px; background: #eaf1fa; border-left: 6px solid var(--blue); padding: 12px 18px; border-radius: 6px; }
+.box { border: 2px solid var(--blue); border-radius: 10px; padding: 10px 14px; text-align: center; font-size: 18px; background: #fff; }
+.arrow { text-align: center; font-size: 26px; color: var(--muted); }
+.title { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.tag { display: inline-block; font-size: 15px; background: var(--soft); border-radius: 20px; padding: 4px 12px; margin-right: 8px; color: var(--muted); }
+@media print { body { background: none; } section { margin: 0; } }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section><div class="title">
+  <div class="sub">NLP final project · option 7</div>
+  <h1>Aspect-Based Sentiment Analysis<br>on product and restaurant reviews</h1>
+  <p class="sub">Find what a review talks about, and the opinion on each thing.</p>
+  <p style="margin-top:40px;font-size:22px">Pollux Gronier · Saty</p>
+  <div><span class="tag">SemEval-2014 Task 4</span><span class="tag">ELECTRA-small · RoBERTa-base/large</span><span class="tag">joint model</span><span class="tag">error analysis</span></div>
+</div></section>
+
+<!-- 2 -->
+<section>
+  <h2>The problem: one review, several opinions</h2>
+  <div class="review">The <span class="a pos">battery life</span> is amazing but the <span class="a neg">screen</span> is too dim and <span class="a neg">support</span> never answered.</div>
+  <div class="cols" style="margin-top:34px">
+    <div><p><b>Sentence-level sentiment</b> says "mixed". Useless for a product team.</p></div>
+    <div><p><b>ABSA</b> answers two questions:<br>1. which <i>aspects</i> are mentioned?<br>2. what is the <i>opinion</i> on each one?</p></div>
+  </div>
+  <div class="take">Plus the hard cases: aspects never seen in training, negation, several opinions in one sentence, implicit aspects (<i>"we waited an hour"</i> → service).</div>
+  <div class="foot"><span>1 · Problem</span><span>Gronier · Saty</span></div>
+</section>
+
+<!-- 3 -->
+<section>
+  <h2>Data: SemEval-2014 Task 4</h2>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th></th><th class="n">Laptops</th><th class="n">Restaurants</th></tr>
+        <tr><td>Train sentences</td><td class="n">3,045</td><td class="n">3,041</td></tr>
+        <tr><td>Test aspects</td><td class="n">654</td><td class="n">1,134</td></tr>
+        <tr><td>Positive (test)</td><td class="n">53%</td><td class="n">65%</td></tr>
+        <tr><td>Multi-word terms</td><td class="n">44%</td><td class="n">28%</td></tr>
+        <tr><td>Unseen in training</td><td class="n">43%</td><td class="n">32%</td></tr>
+      </table>
+    </div>
+    <div>
+      <ul>
+        <li><b>10% dev split</b> for every choice; test read once per run.</li>
+        <li>Every annotated offset checked against the text.</li>
+        <li><b>Macro-F1</b>: "always positive" gets 53–65% accuracy but 23–26 macro-F1.</li>
+        <li>Restaurants also give 5 <b>categories</b> → implicit aspects.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>2 · Data</span><span>README § Dataset · report § 3.1</span></div>
+</section>
+
+<!-- 4 -->
+<section>
+  <h2>Method: from simple to joint</h2>
+  <div class="cols3">
+    <div class="card"><h3>Baselines</h3><p>Lexicon of training terms · token logistic regression · VADER window · TF-IDF + LR · <b>prompted LLM</b> (Qwen 1.5B, 0/3-shot)</p></div>
+    <div class="card"><h3>Fine-tuned transformers</h3><p><b>BIO tagger</b> (+ optional CRF, written from scratch) · <b>pair classifier</b> [sentence ‖ aspect] · <b>implicit categories</b></p></div>
+    <div class="card"><h3>Joint model</h3><p>One encoder, two heads: tags + polarity of each span. Loss = λ·tagging + (1−λ)·polarity. One pass solves the whole task.</p></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:center;margin-top:40px;gap:6px">
+    <div class="box">review text</div><div class="arrow">→</div>
+    <div class="box"><b>shared encoder</b><br>ELECTRA-small 14M · RoBERTa-base 125M · RoBERTa-large 355M</div><div class="arrow">→</div>
+    <div class="box">B-I-O tags → <b>aspects</b><br>span mean → MLP → <b>polarity</b></div>
+  </div>
+  <div class="take">Same code for every encoder: only the YAML config changes. Each ablation = one key changed.</div>
+  <div class="foot"><span>3 · Method</span><span>models/advanced.py · models/crf.py</span></div>
+</section>
+
+<!-- 5 -->
+<section>
+  <h2>Training and evaluation, done properly</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>AdamW, low LR for the encoder, 10× for new heads, warm-up, clipping.</li>
+        <li>Best epoch chosen on <b>dev</b>.</li>
+        <li><b>Tuning on dev only</b>: LR, pooling, λ, epochs.</li>
+        <li>Seeds fixed; 3 seeds to measure noise (±0.4 to ±0.9).</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li>95% CIs by <b>bootstrap over sentences</b> (aspects of one sentence are not independent).</li>
+        <li><b>Paired bootstrap</b> to compare two systems on the same resamples.</li>
+        <li>28 unit tests, CI on every push (lint, tests, Docker build).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="take">Rule we followed: a difference smaller than the noise is not a result.</div>
+  <div class="foot"><span>4 · Protocol</span><span>src/training.py · src/evaluation.py · scripts/tune.py</span></div>
+</section>
+
+<!-- 6 -->
+<section>
+  <h2>Results: transformers win every task</h2>
+  <img class="fig" src="figures/main_results.png" style="width:78%;display:block;margin:0 auto">
+  <table style="width:80%;margin:6px auto 0;font-size:19px">
+    <tr><th>laptops / restaurants</th><th class="n">best baseline</th><th class="n">RoBERTa-base</th></tr>
+    <tr><td>Find aspects (F1)</td><td class="n">57.8 / 73.2</td><td class="n">84.2 / 90.2</td></tr>
+    <tr><td>Opinion per aspect (macro-F1)</td><td class="n">60.4 / 64.4</td><td class="n">76.3 / 78.4</td></tr>
+    <tr class="hl"><td>Both together (F1)</td><td class="n">40.8 / 57.2</td><td class="n">65.5 / 74.2</td></tr>
+  </table>
+  <div class="foot"><span>5 · Results · all gains p &lt; 0.001</span><span>report Table 2</span></div>
+</section>
+
+<!-- 7 -->
+<section>
+  <h2>Is a prompted LLM enough?</h2>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th>polarity, macro-F1</th><th class="n">laptops</th><th class="n">rest.</th></tr>
+        <tr><td>Qwen 1.5B, 0-shot</td><td class="n">61.8</td><td class="n">62.6</td></tr>
+        <tr><td>Qwen 1.5B, 3-shot</td><td class="n">76.5</td><td class="n">70.4</td></tr>
+        <tr class="hl"><td>RoBERTa-base fine-tuned</td><td class="n">76.3</td><td class="n">78.4</td></tr>
+      </table>
+    </div>
+    <div>
+      <ul>
+        <li>3 examples in the prompt = <b>+15 points</b>.</li>
+        <li>Ties on laptops, 8 points behind on restaurants.</li>
+        <li>12× bigger, needs a GPU, <b>cannot extract aspects</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="take">A fine-tuned 125M model is at least as good as a prompted 1.5B one, and does the whole task.</div>
+  <div class="foot"><span>6 · LLM baseline</span><span>scripts/llm_baseline.py</span></div>
+</section>
+
+<!-- 8 -->
+<section>
+  <h2>Ablations: what really matters</h2>
+  <div class="cols" style="grid-template-columns:1.1fr 1fr">
+    <img class="fig" src="figures/ablations.png">
+    <ul>
+      <li><b>Fine-tuning</b>: frozen encoder −26 (small) / −50 (RoBERTa).</li>
+      <li><b>Giving the aspect</b>: only −1.3 on average… but <b>+18.6</b> on sentences mixing opinions (p &lt; 0.001).</li>
+      <li><b>Span pooling</b> beats the first token with RoBERTa (+3.0): size changes the best design.</li>
+      <li>Joint loss weight λ must be tuned per encoder.</li>
+    </ul>
+  </div>
+  <div class="take">The average hid the main effect: SemEval has few multi-opinion sentences.</div>
+  <div class="foot"><span>7 · Ablations</span><span>report Table 3</span></div>
+</section>
+
+<!-- 9 -->
+<section>
+  <h2>Error analysis: what a bigger model fixes</h2>
+  <div class="cols" style="grid-template-columns:1.1fr 1fr">
+    <img class="fig" src="figures/errors.png">
+    <ul>
+      <li>All 616 polarity errors categorised by rules, then read.</li>
+      <li>Fixed by scale: negation, contrast, several opinions (−23 to −31%).<br><i>"Did not enjoy Windows 8"</i> ✓</li>
+      <li><b>Not fixed: neutral</b> (100 → 110, 39% of errors).<br><i>"I wanted a computer with great performance"</i> → read as positive.</li>
+      <li>Extraction: ~half are boundaries (<i>battery</i> vs <i>battery life</i>).</li>
+    </ul>
+  </div>
+  <div class="take">Remaining errors are about intent and annotation conventions, not language understanding.</div>
+  <div class="foot"><span>8 · Errors</span><span>report § 5 · results/error_analysis/</span></div>
+</section>
+
+<!-- 10 -->
+<section>
+  <h2>Two fixes we tried, and why they failed</h2>
+  <div class="cols">
+    <div class="card"><h3>CRF layer (for boundaries)</h3><p style="font-size:20px">−0.1 to +1.2 F1, never significant.<br><br>The tagger almost never produced invalid tag sequences. The real question is <i>which words belong to the term</i>, and transitions can't answer it.</p></div>
+    <div class="card"><h3>Negation augmentation</h3><p style="font-size:20px">"screen is great" → "screen is <b>not</b> great" (negative).<br><br>Small model <b>−3 to −5</b>: it learns the shortcut <i>"not" = negative</i>. RoBERTa: no change.</p></div>
+  </div>
+  <div class="take">Negative results, explained: the next step is better data, not more rules.</div>
+  <div class="foot"><span>9 · Fixes</span><span>models/crf.py · src/augmentation.py</span></div>
+</section>
+
+<!-- 11 -->
+<section id="scale-slide">
+  <h2>Tuning and scale</h2>
+  <p>Results of the dev-set tuning and of RoBERTa-large are in <code>results/tuning_roberta-base.md</code> and <code>results/tables_roberta-large.md</code>.</p>
+  <div class="foot"><span>10 · Tuning</span><span>scripts/tune.py</span></div>
+</section>
+
+<!-- 12 -->
+<section>
+  <h2>Demo</h2>
+  <div class="cols">
+    <ul>
+      <li>Aspects highlighted by polarity, with confidence bars.</li>
+      <li><b>Why?</b> Occlusion: remove each word, measure the drop.</li>
+      <li>Implicit categories for restaurants.</li>
+      <li>Many reviews → aspect dashboard + CSV export.</li>
+      <li>Inference time and model size shown; clear errors on bad input.</li>
+    </ul>
+    <div class="card"><h3>Run it</h3><p style="font-family:Consolas,monospace;font-size:18px">streamlit run app.py<br><br>docker build -t nlp-project .<br>docker run -p 8501:8501 nlp-project</p><p style="margin-top:12px">ELECTRA-small in the demo: 165 ms per review on a laptop CPU.</p></div>
+  </div>
+  <div class="foot"><span>11 · Demo</span><span>app.py · Dockerfile</span></div>
+</section>
+
+<!-- 13 -->
+<section>
+  <h2>What we learned</h2>
+  <ul>
+    <li>Fine-tuning a pretrained encoder is the decisive step; architecture details move 1–3 points.</li>
+    <li>Knowing the aspect matters exactly where ABSA differs from sentence sentiment.</li>
+    <li>A bigger model fixes <b>scope</b> (negation, contrast), not <b>neutrality</b>.</li>
+    <li>Report the noise: small test sets, sentence-level bootstrap, paired tests, honest negative results.</li>
+  </ul>
+  <h2 style="margin-top:30px;font-size:26px">Next</h2>
+  <p>Opinion-term extraction (mention vs evaluation) · evaluation on MAMS · calibrated confidence · other languages.</p>
+  <div class="foot"><span>12 · Conclusion</span><span>github.com/Polluxgnr/nlp-absa-semeval2014</span></div>
+</section>
+
+</body>
+</html>

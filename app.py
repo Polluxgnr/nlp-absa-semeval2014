@@ -92,12 +92,12 @@ with tab1:
         st.markdown(highlight(res.text, res.aspects), unsafe_allow_html=True)
         if res.aspects:
             df = pd.DataFrame([{"aspect": a.term, "polarity": a.polarity, **a.probs} for a in res.aspects])
-            st.dataframe(df, hide_index=True, use_container_width=True)
+            st.dataframe(df, hide_index=True, width="stretch")
             long = df.melt(id_vars=["aspect"], value_vars=["negative", "neutral", "positive"],
                            var_name="class", value_name="probability")
             st.plotly_chart(px.bar(long, x="probability", y="aspect", color="class", orientation="h",
                                    color_discrete_map=COLORS, range_x=[0, 1], title="Confidence per aspect"),
-                            use_container_width=True)
+                            width="stretch")
             st.session_state["last"] = res
         if res.categories:
             st.subheader("Implicit aspects (categories)")
@@ -118,7 +118,7 @@ with tab1:
         fig = px.bar(dfi, x="position", y="importance", color=dfi["importance"] > 0,
                      color_discrete_map={True: COLORS["positive"], False: COLORS["negative"]})
         fig.update_layout(showlegend=False, xaxis_title=None)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 # ------------------------------------------------------------- many reviews
 with tab2:
@@ -161,8 +161,8 @@ with tab2:
                                     var_name="polarity", value_name="count")
             st.plotly_chart(px.bar(top, x="count", y="aspect", color="polarity", orientation="h",
                                    color_discrete_map=COLORS, title="Most discussed aspects"),
-                            use_container_width=True)
-            st.dataframe(agg.drop(columns=["examples"]), hide_index=True, use_container_width=True)
+                            width="stretch")
+            st.dataframe(agg.drop(columns=["examples"]), hide_index=True, width="stretch")
             st.download_button("Download the summary (CSV)", agg.to_csv(index=False), "aspect_summary.csv")
 
 # --------------------------------------------------------------------- about

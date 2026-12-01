@@ -18,3 +18,17 @@ jobs:
         run: ruff check .
       - name: Unit tests
         run: pytest -q
+
+  # The image is built and started on every push, and the demo must answer its health check.
+  # (Trained weights are not in git, so the container serves the baseline pipeline here.)
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t nlp-project .
+      - name: Run and check health
+        run: |
+          docker run -d -p 8501:8501 --name demo nlp-project
+          for i in $(seq 1 30); do curl -fs http://localhost:8501/_stcore/health && exit 0; sleep 2; done
+          docker logs demo; exit 1

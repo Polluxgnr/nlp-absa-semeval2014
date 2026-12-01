@@ -4,3 +4,6 @@
 notebooks/.ipynb_checkpoints
 results/runs/*/*/test_predictions.jsonl
 *.log
+report/figures/*.png
+.impeccable
+.github
