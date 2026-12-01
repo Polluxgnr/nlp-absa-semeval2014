@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
+import traceback
 from pathlib import Path
 
 from src.training import load_config, main
@@ -58,8 +60,13 @@ SUITE: dict[str, dict] = {
 }
 
 
-def run_suite(profile: str, only: list[str] | None = None, save_models: tuple[str, ...] = ("joint_", "acsa_")) -> None:
+def run_suite(profile: str, only: list[str] | None = None, save_models: tuple[str, ...] = ("joint_", "acsa_")) -> list[str]:
+    """Run every (selected) experiment; a failing run is reported and skipped so one bug cannot waste a GPU session.
+
+    Returns the names of the failed runs.
+    """
     prof = PROFILES[profile]
+    failed: list[str] = []
     for name, over in SUITE.items():
         if only and name not in only:
             continue
@@ -71,8 +78,15 @@ def run_suite(profile: str, only: list[str] | None = None, save_models: tuple[st
         overrides += [f"run_name={run_name}", f"save_model={json.dumps(name.startswith(save_models))}"]
         print(f"\n===== {run_name}", flush=True)
         t0 = time.perf_counter()
-        main(load_config("configs/config.yaml", overrides))
+        try:
+            main(load_config("configs/config.yaml", overrides))
+        except Exception:  # noqa: BLE001 - keep the suite going, report at the end
+            traceback.print_exc()
+            print(f"===== FAILED {run_name}", flush=True)
+            failed.append(run_name)
+            continue
         print(f"===== done {run_name} in {time.perf_counter() - t0:.0f}s", flush=True)
+    return failed
 
 
 if __name__ == "__main__":
@@ -80,4 +94,6 @@ if __name__ == "__main__":
     parser.add_argument("--profile", choices=PROFILES, default="local")
     parser.add_argument("--only", nargs="*")
     args = parser.parse_args()
-    run_suite(args.profile, args.only)
+    failed = run_suite(args.profile, args.only)
+    if failed:
+        sys.exit(f"{len(failed)} run(s) failed: {', '.join(failed)}")

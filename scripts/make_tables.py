@@ -1,6 +1,6 @@
 """Collect baselines and transformer runs into report-ready tables with significance tests.
 
-Writes results/tables.md and results/summary.json. Comparisons use a paired bootstrap
+Writes results/tables[_<tag>].md and results/summary[_<tag>].json. Comparisons use a paired bootstrap
 on the same test examples (one-sided p-value that system A beats system B):
   * each main transformer vs the best baseline of the same task,
   * each ablation vs the main ATSC model,
@@ -199,8 +199,10 @@ def main(tag: str) -> str:
                   f"polarity accuracy on correctly detected categories {fmt(m['polarity_accuracy'])}.")
 
     text = "\n".join(md)
-    (R / "tables.md").write_text(text, encoding="utf-8")
-    (R / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    # One file pair per encoder so the CPU and GPU results never overwrite each other.
+    suffix = "" if tag == "electra-small" else f"_{tag}"
+    (R / f"tables{suffix}.md").write_text(text, encoding="utf-8")
+    (R / f"summary{suffix}.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return text
 
 

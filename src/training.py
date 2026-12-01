@@ -54,12 +54,18 @@ ACSA_LABELS = ["none"] + POLARITIES
 
 
 # ---------------------------------------------------------------------- config
+FLOAT_KEYS = {"lr", "head_lr", "weight_decay", "warmup_ratio", "dropout", "max_grad_norm", "tag_loss_weight"}
+
+
 def load_config(path: str, overrides: list[str] | None = None) -> dict[str, Any]:
     """Read YAML and apply ``key=value`` overrides (values parsed as YAML)."""
     cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     for item in overrides or []:
         key, value = item.split("=", 1)
         cfg[key] = yaml.safe_load(value)
+    # YAML 1.1 reads "2e-05" (no dot) as a string; coerce every float hyperparameter explicitly.
+    for key in FLOAT_KEYS & cfg.keys():
+        cfg[key] = float(cfg[key])
     cfg.setdefault("run_name", f"{cfg['task']}_{cfg['domain']}_{cfg['model_name'].split('/')[-1]}")
     return cfg
 

@@ -244,3 +244,11 @@ def test_llm_answer_parsing():
     assert parse_label("unsure") == ("neutral", False)
     msgs = build_messages("Great screen.", "screen", [("Bad keys.", "keys", "negative")])
     assert [m["role"] for m in msgs] == ["system", "user", "assistant", "user"]
+
+
+def test_config_coerces_scientific_notation():
+    """json.dumps(2e-5) == '2e-05', which YAML 1.1 parses as a string: the RoBERTa profile crashed on it."""
+    from src.training import load_config
+
+    cfg = load_config("configs/config.yaml", ['lr="2e-05"', "head_lr=2e-04"])
+    assert cfg["lr"] == 2e-5 and isinstance(cfg["head_lr"], float)
