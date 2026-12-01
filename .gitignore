@@ -6,3 +6,5 @@ __pycache__/
 # large artefacts: trained weights and caches (download or retrain, see README)
 results/runs/**/model.pt
 results/cache/
+.impeccable/
+report/report.pdf

@@ -1,0 +1,61 @@
+{
+  "run": "results\\runs\\electra-small\\abl_atsc_laptops_negaug",
+  "domain": "laptops",
+  "atsc": {
+    "errors": 169,
+    "evaluated": 638,
+    "by_category": {
+      "neutral_border": {
+        "n": 53,
+        "share": 0.314
+      },
+      "negation": {
+        "n": 37,
+        "share": 0.219
+      },
+      "mixed_polarity": {
+        "n": 29,
+        "share": 0.172
+      },
+      "contrast": {
+        "n": 21,
+        "share": 0.124
+      },
+      "comparative": {
+        "n": 12,
+        "share": 0.071
+      },
+      "implicit": {
+        "n": 12,
+        "share": 0.071
+      },
+      "other": {
+        "n": 3,
+        "share": 0.018
+      },
+      "unseen_aspect": {
+        "n": 2,
+        "share": 0.012
+      }
+    },
+    "tag_counts": {
+      "neutral_border": 127,
+      "unseen_aspect": 92,
+      "implicit": 90,
+      "mixed_polarity": 53,
+      "negation": 37,
+      "contrast": 33,
+      "long_sentence": 28,
+      "comparative": 18,
+      "other": 3
+    },
+    "confusions": {
+      "neutral->negative": 57,
+      "neutral->positive": 39,
+      "positive->negative": 35,
+      "positive->neutral": 17,
+      "negative->neutral": 14,
+      "negative->positive": 7
+    }
+  }
+}

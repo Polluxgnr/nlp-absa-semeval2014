@@ -177,7 +177,8 @@ def main(tag: str) -> None:
     html, pdf = ROOT / "report.html", ROOT / "report.pdf"
     subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                     f"--print-to-pdf={pdf}", html.resolve().as_uri()], check=True, capture_output=True, timeout=180)
-    print(f"wrote {pdf}")
+    shutil.copyfile(pdf, "report.pdf")  # the brief expects report.pdf at the repository root
+    print(f"wrote {pdf} and ./report.pdf")
 
 
 if __name__ == "__main__":

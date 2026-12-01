@@ -11,6 +11,7 @@ Scores in %, 95% bootstrap CI in brackets (1,000 resamples of test sentences). T
 | TF-IDF + LR | 60.4 [55.3, 65.1] | 67.4 | 64.4 [60.6, 68.1] | 75.8 |
 | **electra-small (sentence, aspect) pair** | 70.9 [66.3, 75.4] | 75.7 | 75.9 [72.1, 79.5] | 83.9 |
 | electra-small joint model (polarity head, gold spans) | 70.1 | – | 74.0 | – |
+| electra-small pair + negation augmentation | 68.1 [63.1, 72.6] | 73.5 | 71.2 [67.1, 75.0] | 81.7 |
 
 **Significance vs TF-IDF + LR (paired bootstrap on macro-F1):**
 
@@ -46,7 +47,7 @@ Seed variance of the main model (3 seeds): macro-F1 = 71.3 ± 0.4
 | Lexicon of training terms | 57.1 [52.9, 60.8] | 65.9 / 50.3 | 69.6 [66.5, 72.8] | 76.3 / 64.0 |
 | Feature-based token LR | 57.8 [53.6, 61.8] | 66.0 / 51.4 | 73.2 [70.2, 76.4] | 75.2 / 71.3 |
 | electra-small BIO tagger | 82.9 [79.6, 85.9] | 82.7 / 83.2 | 87.2 [85.1, 89.2] | 86.0 / 88.4 |
-| electra-small BIO tagger + CRF | – | – / – | – | – / – |
+| electra-small BIO tagger + CRF | 82.8 [79.2, 85.9] | 84.3 / 81.3 | 87.4 [85.4, 89.4] | 85.9 / 89.0 |
 | electra-small joint model (tagging head) | 73.6 [69.7, 77.3] | 72.4 / 74.9 | 82.9 [80.7, 85.3] | 79.6 / 86.5 |
 
 **Significance vs feature-based LR (paired bootstrap on span F1):**

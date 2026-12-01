@@ -1,0 +1,61 @@
+{
+  "run": "results\\runs\\electra-small\\abl_atsc_restaurants_negaug",
+  "domain": "restaurants",
+  "atsc": {
+    "errors": 205,
+    "evaluated": 1120,
+    "by_category": {
+      "neutral_border": {
+        "n": 61,
+        "share": 0.298
+      },
+      "mixed_polarity": {
+        "n": 49,
+        "share": 0.239
+      },
+      "negation": {
+        "n": 34,
+        "share": 0.166
+      },
+      "contrast": {
+        "n": 30,
+        "share": 0.146
+      },
+      "implicit": {
+        "n": 15,
+        "share": 0.073
+      },
+      "comparative": {
+        "n": 9,
+        "share": 0.044
+      },
+      "other": {
+        "n": 4,
+        "share": 0.02
+      },
+      "unseen_aspect": {
+        "n": 3,
+        "share": 0.015
+      }
+    },
+    "tag_counts": {
+      "neutral_border": 149,
+      "implicit": 119,
+      "mixed_polarity": 90,
+      "unseen_aspect": 74,
+      "contrast": 45,
+      "negation": 34,
+      "long_sentence": 25,
+      "comparative": 12,
+      "other": 4
+    },
+    "confusions": {
+      "neutral->positive": 91,
+      "negative->positive": 34,
+      "neutral->negative": 30,
+      "positive->negative": 22,
+      "negative->neutral": 18,
+      "positive->neutral": 10
+    }
+  }
+}

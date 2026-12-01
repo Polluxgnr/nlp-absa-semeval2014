@@ -1,4 +1,4 @@
-# Script de la vidéo · 10 minutes
+# Script de la vidéo · 11 minutes (le sujet demande 10 à 15)
 
 Ce script est écrit comme on parle, avec des phrases simples. Ne le lis pas mot à mot : lis-le deux
 ou trois fois, puis dis-le avec tes mots. Le prof pose des questions après, il faut que tu puisses
@@ -110,7 +110,7 @@ Tous les chiffres viennent de `results/tables.md` (modèle ELECTRA-small, entra�
 > Tout est dans un fichier de configuration, avec des seeds fixées. N'importe quel résultat se relance
 > avec une seule commande. Et chaque choix est justifié dans ce tableau du README.
 
-## 4. Les résultats (⏱️ 4:30 → 6:00)
+## 4. Les résultats (⏱️ 4:30 → 6:30)
 
 🎬 `results/tables.md`, le premier tableau (polarité).
 
@@ -135,7 +135,15 @@ Tous les chiffres viennent de `results/tables.md` (modèle ELECTRA-small, entra�
 > Et sur la tâche complète, où il faut trouver l'aspect **et** sa bonne polarité, on passe de 40,8 à **61,8**
 > sur les ordinateurs, et de 57,2 à **69,3** sur les restaurants.
 
-## 5. Les ablations (⏱️ 6:00 → 7:00)
+🎬 Remonter aux deux lignes **LLM** du tableau polarité.
+
+> J'ai aussi testé un LLM, Qwen, 1,5 milliard de paramètres, sans aucun entraînement : je lui donne la phrase et
+> l'aspect, il répond un mot. Sans exemple, il fait 62. Avec trois exemples dans le prompt, il monte à **76,5** sur
+> les ordinateurs : c'est mieux que notre petit modèle. Mais sur les restaurants, il fait 70,4, en dessous de nos 75,9.
+> Il faut aussi voir le coût : il est cent fois plus gros, il lui faut un GPU, et il ne sait pas trouver les
+> aspects tout seul. Ce que je retiens : les trois exemples font +15 points. Le prompt compte moins que les exemples.
+
+## 5. Les ablations (⏱️ 6:30 → 7:30)
 
 🎬 Le tableau **Ablations** de `results/tables.md`.
 
@@ -157,7 +165,7 @@ Tous les chiffres viennent de `results/tables.md` (modèle ELECTRA-small, entra�
 > Enfin, avec trois seeds différentes, le score varie de plus ou moins 0,4 point. Donc je n'interprète pas les écarts
 > plus petits que ça.
 
-## 6. L'analyse d'erreurs (⏱️ 7:00 → 8:30)
+## 6. L'analyse d'erreurs (⏱️ 7:30 → 9:30)
 
 🎬 `results/error_analysis/electra-small/atsc_laptops_pair/summary.md`, le tableau des catégories.
 
@@ -181,10 +189,21 @@ Tous les chiffres viennent de `results/tables.md` (modèle ELECTRA-small, entra�
 > de « battery life ». Et en lisant les fausses alertes, j'ai vu que certaines sont de vrais aspects que
 > les annotateurs n'ont pas marqués, comme « charging ». Une partie des erreurs vient donc des données.
 >
-> Cette analyse m'a donné deux améliorations, que j'ai implémentées : des exemples d'entraînement avec des
-> négations, et une couche CRF qui choisit la meilleure suite d'étiquettes, pour mieux gérer les frontières.
+> Cette analyse m'a donné deux idées, que j'ai testées. Et honnêtement, **aucune n'a marché**.
+>
+> D'abord une couche CRF, qui choisit la meilleure suite d'étiquettes, pour les frontières. Résultat : 82,8 au lieu
+> de 82,9, rien ne change. Pourquoi ? Le modèle ne produisait déjà presque jamais de suite invalide. Le vrai problème,
+> c'est de savoir si « life » fait partie de l'aspect, et ça, un CRF ne le sait pas.
+>
+> Ensuite, des exemples avec négation : je prends « the screen is great » et je crée « the screen is not great »,
+> étiqueté négatif. Résultat : on **perd** 3 points sur les ordinateurs et 5 sur les restaurants. En regardant les
+> erreurs, j'ai compris : le modèle a appris un raccourci, « not » égale négatif. Il se trompe plus souvent sur des
+> aspects positifs. Et les vraies négations ne ressemblent pas à mon modèle de phrase.
+>
+> Un résultat négatif bien expliqué, c'est aussi un résultat : ça montre que la suite, ce sont de meilleures
+> données ou un modèle plus gros, pas des règles.
 
-## 7. La démo (⏱️ 8:30 → 9:40)
+## 7. La démo (⏱️ 9:30 → 10:40)
 
 🎬 Retour sur la démo. Faire les actions dans cet ordre.
 
@@ -202,15 +221,16 @@ Tous les chiffres viennent de `results/tables.md` (modèle ELECTRA-small, entra�
 5. 🎬 Revenir au premier onglet, vider la zone de texte, cliquer sur Analyse.
    > Si le texte est vide, le modèle ne plante pas : il affiche un message clair.
 
-## 8. Conclusion (⏱️ 9:40 → 10:00)
+## 8. Conclusion (⏱️ 10:40 → 11:00)
 
 🎬 La page du repo GitHub.
 
 🗣️
 > Pour conclure : les transformers battent nettement les baselines sur les trois tâches, et le gain est
 > significatif. Le fine-tuning est l'élément clé, et le modèle joint doit donner plus de poids à l'étiquetage.
-> Les erreurs restantes viennent surtout du neutre, de la négation et des phrases avec plusieurs opinions, et
-> j'ai ajouté deux améliorations ciblées : une couche CRF et des exemples avec des négations.
+> Les erreurs restantes viennent surtout du neutre, de la négation et des phrases avec plusieurs opinions. Les deux
+> corrections testées, le CRF et les négations générées, n'aident pas, et on a compris pourquoi. Et un LLM avec trois
+> exemples est un concurrent sérieux pour la polarité, mais pas pour trouver les aspects.
 >
 > Tout le projet se relance depuis le repo : configuration, tests, Docker et intégration continue. Merci.
 

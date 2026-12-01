@@ -3,7 +3,8 @@
 [![tests](https://github.com/Polluxgnr/nlp-absa-semeval2014/actions/workflows/tests.yml/badge.svg)](https://github.com/Polluxgnr/nlp-absa-semeval2014/actions/workflows/tests.yml)
 
 Find the aspects a review talks about and the opinion on each one. Pollux Gronier and Saty, NLP course
-(B. Dallard), CentraleSupélec AIDAMS. Report: [`report/report.pdf`](report/report.pdf).
+(B. Dallard), CentraleSupélec AIDAMS. Report: [`report.pdf`](report.pdf). Brief: [`docs/ASSIGNMENT.md`](docs/ASSIGNMENT.md);
+where each requirement is met: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
 
 **Contents.** [Overview](#overview) · [Results at a glance](#results-at-a-glance) · [Installation](#installation) ·
 [Dataset](#dataset) · [Model Architecture](#model-architecture) · [Design choices](#design-choices) ·
@@ -26,12 +27,12 @@ We compare non-neural baselines (lexicon, feature tagger, VADER, TF-IDF), a prom
 fine-tuned transformers: a BIO tagger (optionally with a CRF layer), an aspect-aware sentence-pair classifier, and a
 **joint multi-task model** sharing one encoder between extraction and polarity. Every comparison has bootstrap
 confidence intervals and a paired significance test; ten ablations and three seeds test the design; every test
-error is categorised, and two improvements (CRF, negation augmentation) target the largest error categories.
+error is categorised, and two fixes aimed at the largest error categories (CRF, negation augmentation) are tested.
 
 ## Results at a glance
 
-Test sets, %, ELECTRA-small fine-tuned on CPU. 95% CIs resample test sentences. RoBERTa-base and LLM results:
-[`results/tables.md`](results/tables.md) once the Colab notebook has run.
+Test sets, %, ELECTRA-small (14M parameters) fine-tuned on CPU. 95% CIs resample test sentences. Full tables:
+[`results/tables.md`](results/tables.md); RoBERTa-base (GPU): [`results/tables_roberta-base.md`](results/tables_roberta-base.md).
 
 | Task | Best baseline | Transformer | Gain (p) |
 |---|---|---|---|
@@ -43,6 +44,9 @@ Test sets, %, ELECTRA-small fine-tuned on CPU. 95% CIs resample test sentences. 
 | End-to-end, restaurants | 57.2 | **69.3** [66.3, 72.3] (joint, λ = 0.5) | +12.1 |
 | Implicit categories, restaurants | – | detection F1 **88.9**, polarity acc. 86.8 | – |
 
+Prompted LLM (Qwen2.5-1.5B-Instruct, no training, A100) on polarity: 0-shot 61.8 / 62.6, **3-shot 76.5** / 70.4
+macro-F1 (laptops / restaurants). With three examples it beats our 14M model on laptops and loses on restaurants.
+
 Three findings worth knowing before reading further:
 1. **Fine-tuning is what matters**: freezing the encoder costs 25.7 macro-F1 points.
 2. **The joint model needs the right loss weight**: with λ = 0.5 its extraction lags the single-task tagger (73.6 vs
@@ -50,6 +54,9 @@ Three findings worth knowing before reading further:
 3. **Telling the model which aspect to judge helps where it should, but our test set is too small to prove it**: on the
    105 laptop aspects in sentences mixing opinions, the pair input beats the aspect-blind model by 5.6 macro-F1
    (p = 0.14); on single-opinion sentences the two are equal.
+4. **Our two error-driven fixes did not work, and we know why**: a CRF changes extraction by ±0.2 F1 (boundary errors
+   are about term extent, not invalid tag sequences); templated negations lower macro-F1 by 3–5 points because the
+   model learns "not ⇒ negative".
 
 ## Installation
 
@@ -194,7 +201,9 @@ Ablations (laptops polarity, macro-F1, Δ vs main, paired bootstrap p):
 | Class-weighted loss | 67.2 | −3.7 | 0.04 |
 | Trained on restaurants only | 70.8 | −0.2 | 0.46 |
 | Trained on both domains | 72.1 | +1.1 | 0.71 (not better) |
-| CRF tagger, negation augmentation, RoBERTa, LLM | see [`results/tables.md`](results/tables.md) | | |
+| Negation augmentation (+39 examples) | 68.1 | −2.8 | n.s. (restaurants: 71.2, −4.7) |
+
+Extraction with a CRF layer: 82.8 vs 82.9 F1 (laptops), 87.4 vs 87.2 (restaurants): no change.
 
 ## Error analysis
 
@@ -215,7 +224,8 @@ Examples: *"This laptop has only 2 USB ports"* (gold negative, predicted neutral
 *"Did not enjoy the new Windows 8"* (predicted positive: the negation is missed); *"this operating system beats Windows
 easily"* (the two aspects' polarities are swapped). In extraction, 42% of errors are **boundary** errors ("battery"
 for "battery life"), and some "false positives" are plausible aspects the annotators did not mark ("charging",
-"presses"). These two largest categories motivated the CRF layer and the negation augmentation.
+"presses"). These categories motivated the CRF layer and the negation augmentation. Neither helped: with
+augmentation, negation-tagged errors went from 34 to 37 (laptops) and positive aspects predicted negative from 27 to 35.
 
 ## Demo
 
@@ -240,7 +250,7 @@ Open http://localhost:8501. Trained `model.pt` files present in `results/runs/` 
 
 * **Reproducibility**: pinned `requirements.txt`, fixed seeds, every run's config saved next to its metrics,
   dev/test separation, results regenerated by scripts (`make tables`), never edited by hand.
-* **Quality gates**: `ruff` lint and 30 unit tests (preprocessing, metrics against scikit-learn, CRF against brute
+* **Quality gates**: `ruff` lint and 28 unit tests (preprocessing, metrics against scikit-learn, CRF against brute
   force, forward passes on a tiny offline BERT) run on every push in GitHub Actions; `pre-commit` hooks locally.
 * **Code**: type hints and docstrings everywhere, comments that explain *why*, small modules with one job,
   configuration over code edits, a CLI per script.
@@ -268,8 +278,10 @@ nlp-absa-semeval2014/
 ├── scripts/                  run_baselines, run_experiments, llm_baseline, make_tables, error_analysis
 ├── notebooks/                exploration, analysis, colab_train
 ├── configs/config.yaml       default hyperparameters (any key overridable)
-├── report/                   report.pdf, its source and build script, video script
-├── tests/test_model.py       30 offline unit tests
+├── report/                   report source (HTML), figures, build script, video script
+├── report.pdf                the technical report
+├── docs/                     ASSIGNMENT.md (the brief), REQUIREMENTS.md (requirement → file)
+├── tests/test_model.py       28 offline unit tests
 ├── results/                  metrics, predictions, tables, error analysis (generated)
 ├── .github/workflows/        CI: ruff + pytest
 ├── app.py                    Streamlit demo
@@ -312,6 +324,8 @@ nlp-absa-semeval2014/
 baselines sur les trois tâches (extraction +25 et +14 points, polarité +11 et +12, bout en bout +21 et +12), avec des
 gains significatifs (p < 0,001). Le fine-tuning est l'élément clé (encodeur gelé : −26 points). Le modèle joint a
 besoin de plus de poids sur l'étiquetage (λ = 0,8 : +5 points en bout en bout). Les erreurs restantes viennent surtout
-du neutre, de la négation et des phrases à plusieurs opinions ; le CRF et l'augmentation par négation les ciblent.
+du neutre, de la négation et des phrases à plusieurs opinions. Le CRF ne change rien et l'augmentation par
+négation fait baisser le score (le modèle apprend « not ⇒ négatif ») : deux résultats négatifs que nous expliquons.
+Un LLM de 1,5 milliard de paramètres, sans entraînement, avec trois exemples, atteint 76,5 de macro-F1 sur laptops.
 Les justifications de chaque choix sont dans la section [Design choices](#design-choices) ; le script de la vidéo est
 dans [`report/VIDEO_SCRIPT.md`](report/VIDEO_SCRIPT.md).
