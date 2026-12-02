@@ -24,6 +24,7 @@ R = Path("results")
 
 
 def load_run(tag: str, name: str) -> tuple[dict, list[dict]] | None:
+    """(metrics, predictions) of a finished run, or None if it does not exist."""
     d = R / "runs" / tag / name
     if not (d / "metrics.json").exists():
         return None
@@ -31,6 +32,7 @@ def load_run(tag: str, name: str) -> tuple[dict, list[dict]] | None:
 
 
 def fmt(x: float | None, ci=None) -> str:
+    """Format a score in % with its confidence interval."""
     if x is None:
         return "–"
     s = f"{100 * x:.1f}"
@@ -50,10 +52,12 @@ def atsc_ci(rows: list[dict]) -> tuple[float, float]:
 
 
 def p_str(p: float) -> str:
+    """Format a p-value, with a floor at 0.001 (1,000 resamples)."""
     return "<0.001" if p < 0.001 else f"{p:.3f}"
 
 
 def main(tag: str) -> str:
+    """Build every results table for one encoder and write the Markdown and JSON files."""
     base = json.loads((R / "baselines.json").read_text())
     md, summary = [f"# Results ({tag})\n", "Scores in %, 95% bootstrap CI in brackets (1,000 resamples of test sentences). Test sets of SemEval-2014 Task 4.\n"], {}
 

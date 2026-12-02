@@ -175,6 +175,7 @@ class AspectClassifier(_EncoderBase):
         self.head = nn.Linear(self.hidden, num_labels)
 
     def forward(self, batch: Encoded) -> torch.Tensor:
+        """Polarity logits for each (sentence, aspect) example, from the pooled vector."""
         h = self.encode(batch.input_ids, batch.attention_mask)
         if self.pooling == "span" and batch.span_mask is not None:
             rep = span_pool(h, batch.span_mask)
@@ -203,6 +204,7 @@ class TokenTagger(_EncoderBase):
         self.crf = CRF(len(BIO2ID)) if use_crf else None
 
     def forward(self, batch: Encoded) -> torch.Tensor:
+        """Per-sub-token B/I/O logits."""
         return self.head(self.dropout(self.encode(batch.input_ids, batch.attention_mask)))
 
     def crf_loss(self, batch: Encoded) -> torch.Tensor:

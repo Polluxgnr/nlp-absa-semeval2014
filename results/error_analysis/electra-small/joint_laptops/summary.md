@@ -1,4 +1,4 @@
-# Error analysis: `electra-small\joint_laptops`
+# Error analysis: `electra-small/joint_laptops`
 
 ## Extraction errors: 269
 

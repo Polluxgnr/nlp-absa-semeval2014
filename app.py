@@ -38,6 +38,7 @@ st.set_page_config(page_title="ABSA review analyser", layout="wide")
 
 @st.cache_resource(show_spinner="Loading the model...")
 def get_pipeline(domain: str, prefer: str) -> ABSAPipeline:
+    """Load the pipeline once per (domain, system) and keep it in Streamlit's cache."""
     return ABSAPipeline(domain, prefer)
 
 

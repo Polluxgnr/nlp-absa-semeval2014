@@ -79,6 +79,7 @@ class LexiconTagger:
         return spans
 
     def predict(self, texts: Sequence[str]) -> list[list[Span]]:
+        """Spans for each text."""
         return [self.predict_one(t) for t in texts]
 
 
@@ -106,6 +107,7 @@ class FeatureTagger:
         self.clf = LogisticRegression(C=C, max_iter=2000)
 
     def fit(self, texts: Sequence[str], spans: Sequence[Sequence[Span]]) -> FeatureTagger:
+        """Train the token classifier on BIO labels built from the gold spans."""
         X, y = [], []
         for text, sp in zip(texts, spans):
             toks = tokenize_with_offsets(text)
@@ -116,6 +118,7 @@ class FeatureTagger:
         return self
 
     def predict(self, texts: Sequence[str]) -> list[list[Span]]:
+        """Tag every token, then merge B/I runs into character spans."""
         out = []
         for text in texts:
             toks = tokenize_with_offsets(text)
@@ -133,10 +136,12 @@ class MajorityClassifier:
     """Predicts the most frequent training label."""
 
     def fit(self, X: Sequence[AspectExample], y: Sequence[str]) -> MajorityClassifier:
+        """Remember the most frequent training label."""
         self.label = Counter(y).most_common(1)[0][0]
         return self
 
     def predict(self, X: Sequence[AspectExample]) -> list[str]:
+        """Predict the majority label for every example."""
         return [self.label] * len(X)
 
 
@@ -150,12 +155,15 @@ class VaderWindowClassifier:
         self.width, self.threshold = width, threshold
 
     def fit(self, X: Sequence[AspectExample], y: Sequence[str]) -> VaderWindowClassifier:
+        """Nothing to learn: VADER is a fixed lexicon with rules."""
         return self  # rule-based, nothing to learn
 
     def score(self, text: str, span: Span) -> float:
+        """VADER compound score of the words around the aspect."""
         return self.sia.polarity_scores(context_window(text, span, self.width))["compound"]
 
     def predict(self, X: Sequence[AspectExample]) -> list[str]:
+        """Threshold the window score into negative / neutral / positive."""
         out = []
         for text, span in X:
             c = self.score(text, span)
@@ -180,6 +188,7 @@ class TfidfAspectClassifier:
         return [context_window(t, s, self.width) for t, s in X]
 
     def fit(self, X: Sequence[AspectExample], y: Sequence[str]) -> TfidfAspectClassifier:
+        """Fit both TF-IDF vocabularies, then the logistic regression."""
         blocks = [self.win_vec.fit_transform(self._windows(X))]
         if self.use_sentence:
             blocks.append(self.sent_vec.fit_transform([t for t, _ in X]))
@@ -193,7 +202,9 @@ class TfidfAspectClassifier:
         return hstack(blocks).tocsr()
 
     def predict(self, X: Sequence[AspectExample]) -> list[str]:
+        """Most probable polarity per example."""
         return list(self.clf.predict(self._features(X)))
 
     def predict_proba(self, X: Sequence[AspectExample]) -> np.ndarray:
+        """Class probabilities, columns in ``self.clf.classes_`` order."""
         return self.clf.predict_proba(self._features(X))

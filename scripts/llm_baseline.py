@@ -83,6 +83,7 @@ class HFBackend:
         self.batch_size = batch_size
 
     def answer(self, conversations: list[list[dict]]) -> list[str]:
+        """Greedy-decode a short answer for each conversation, in batches."""
         out = []
         for i in range(0, len(conversations), self.batch_size):
             prompts = [self.tok.apply_chat_template(c, tokenize=False, add_generation_prompt=True)
@@ -103,6 +104,7 @@ class HTTPBackend:
         self.url, self.model = endpoint.rstrip("/") + "/chat/completions", model
 
     def answer(self, conversations: list[list[dict]]) -> list[str]:
+        """Send each conversation to the /chat/completions endpoint."""
         out = []
         for i, msgs in enumerate(conversations):
             body = json.dumps({"model": self.model, "messages": msgs, "temperature": 0, "max_tokens": 4}).encode()
@@ -115,6 +117,7 @@ class HTTPBackend:
 
 
 def run(domain: str, model: str, shots: int, endpoint: str | None = None, limit: int | None = None) -> dict:
+    """Prompt the LLM on every test aspect and write metrics and predictions."""
     X, y, meta = atsc_data(load_split(domain, "test"))
     if limit:
         X, y, meta = X[:limit], y[:limit], meta[:limit]

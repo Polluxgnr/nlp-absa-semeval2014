@@ -71,6 +71,7 @@ def load_config(path: str, overrides: list[str] | None = None) -> dict[str, Any]
 
 
 def device_of(cfg: dict) -> torch.device:
+    """The device from the config, else CUDA when available, else CPU."""
     if cfg.get("device"):
         return torch.device(cfg["device"])
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -109,6 +110,7 @@ def make_optimizer(model: nn.Module, cfg: dict, total_steps: int):
 
 
 def to_device(enc, device):
+    """Move the tensors of an encoded batch to ``device`` (in place)."""
     for f in ("input_ids", "attention_mask", "span_mask", "labels"):
         v = getattr(enc, f)
         if isinstance(v, torch.Tensor):
@@ -148,6 +150,7 @@ def _limit(cfg: dict, rows: list) -> list:
 
 
 def run_pair_task(cfg: dict) -> dict:
+    """Train and evaluate a pair classifier (aspect polarity or category sentiment)."""
     device = device_of(cfg)
     tok = load_tokenizer(cfg["model_name"])
     labels = POLARITIES if cfg["task"] == "atsc" else ACSA_LABELS
@@ -382,6 +385,7 @@ def _fit(cfg: dict, model: nn.Module, n_train: int, make_batch, loss_of, dev_sco
 
 
 def main(cfg: dict) -> dict:
+    """Run one experiment from its config; save config, metrics, predictions (and weights)."""
     set_seed(cfg["seed"])
     out = Path("results/runs") / cfg["run_name"]
     out.mkdir(parents=True, exist_ok=True)

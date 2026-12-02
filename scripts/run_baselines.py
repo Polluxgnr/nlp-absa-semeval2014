@@ -29,6 +29,7 @@ DOMAINS = ["laptops", "restaurants"]
 
 
 def run(seed: int = 42) -> dict:
+    """Train and evaluate every baseline on both domains."""
     set_seed(seed)
     results: dict = {}
     for domain in DOMAINS:

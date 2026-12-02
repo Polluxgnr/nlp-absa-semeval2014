@@ -34,19 +34,23 @@ GRIDS: dict[str, dict[str, list]] = {
 
 
 def grid_points(grid: dict[str, list]) -> list[dict]:
+    """Every combination of the grid's values, as a list of dicts."""
     keys = list(grid)
     return [dict(zip(keys, vals, strict=True)) for vals in itertools.product(*(grid[k] for k in keys))]
 
 
 def point_name(task: str, domain: str, point: dict) -> str:
+    """Run directory name that encodes the grid point."""
     return f"{task}_{domain}_" + "_".join(f"{k}={v}" for k, v in point.items())
 
 
 def test_score(task: str, m: dict) -> float:
+    """The test metric that matches the task's dev selection criterion."""
     return float(m[{"atsc": "macro_f1", "ate": "ate_f1", "joint": "e2e_f1"}[task]])
 
 
 def tune(profile: str, tasks: list[str], domains: list[str]) -> dict:
+    """Train every grid point (skipping finished ones) and select the best on dev."""
     prof = PROFILES[profile]
     report: dict = {"profile": profile, "tag": prof["tag"], "selection": "best dev score", "results": {}}
     for task, domain in itertools.product(tasks, domains):
@@ -74,6 +78,7 @@ def tune(profile: str, tasks: list[str], domains: list[str]) -> dict:
 
 
 def to_markdown(report: dict) -> str:
+    """Markdown table of the grid, selected point in bold."""
     md = [f"# Hyperparameter tuning ({report['tag']})\n",
           "Every configuration is trained once; the one with the best **dev** score is selected (bold), and only "
           "its test score is reported in the paper. Test scores of the other points are shown for transparency.\n"]

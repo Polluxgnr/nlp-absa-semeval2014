@@ -33,6 +33,7 @@ MAX_CHARS = 1000
 
 @dataclass
 class Aspect:
+    """One extracted aspect with its predicted polarity and class probabilities."""
     term: str
     start: int
     end: int
@@ -42,6 +43,7 @@ class Aspect:
 
 @dataclass
 class Analysis:
+    """Everything the demo shows for one review."""
     text: str
     aspects: list[Aspect]
     categories: list[dict]
@@ -131,6 +133,7 @@ class ABSAPipeline:
         return {"parameters": int(n), "megabytes": round(n * 8 / 1e6, 1)}
 
     def extract(self, text: str) -> list[Span]:
+        """Aspect spans from the joint model, or from the baseline tagger without weights."""
         if self.joint is None:
             return self.tagger.predict([text])[0]
         import torch

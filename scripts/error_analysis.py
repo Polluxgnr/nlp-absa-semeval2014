@@ -52,6 +52,7 @@ def _vader_lexicon() -> set[str]:
 
 
 def train_terms(domain: str) -> set[str]:
+    """Lower-cased aspect terms seen in training (to flag unseen aspects)."""
     return {a["term"].lower() for r in load_split(domain, "train") for a in r["aspects"]}
 
 
@@ -117,12 +118,14 @@ def categorise_ate(rows: list[dict], domain: str) -> pd.DataFrame:
 
 
 def summarise(df: pd.DataFrame, key: str, n_total: int) -> dict:
+    """Counts and shares of each category in ``df[key]``."""
     counts = Counter(df[key]) if len(df) else Counter()
     return {"errors": int(len(df)), "evaluated": n_total,
             "by_category": {k: {"n": v, "share": round(v / max(len(df), 1), 3)} for k, v in counts.most_common()}}
 
 
 def run(run_dir: Path, ate: bool = False) -> dict:
+    """Categorise every test error of one run; write the CSV and the summaries."""
     cfg = json.loads(json.dumps(__import__("yaml").safe_load((run_dir / "config.yaml").read_text())))
     domain = cfg["domain"]
     preds = read_jsonl(run_dir / "test_predictions.jsonl")

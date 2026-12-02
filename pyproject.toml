@@ -10,9 +10,15 @@ target-version = "py310"
 extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "B", "UP", "SIM", "I"]
-# zip(strict=) and one-line compound statements are deliberate in short helpers
-ignore = ["B905", "E501", "E702", "SIM108"]
+select = ["E", "F", "W", "B", "UP", "SIM", "I", "D1"]
+# zip(strict=) and one-line compound statements are deliberate in short helpers;
+# D1 enforces a docstring on every public module, class and function (the brief asks for it),
+# except packages, magic methods, __init__ and tests.
+ignore = ["B905", "E501", "E702", "SIM108", "D104", "D105", "D107"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D1"]
+"report/build_report.py" = ["D103"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
