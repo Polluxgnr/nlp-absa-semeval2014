@@ -31,7 +31,8 @@ Every item of the brief ([`ASSIGNMENT.md`](ASSIGNMENT.md)), with the file that a
 | Docstrings, comments, type hints | every module; comments explain *why* |
 | Tests | `tests/test_model.py`, run by CI (`.github/workflows/tests.yml`) |
 | Docker | `Dockerfile` (CPU PyTorch, health check) |
-| Video 10–15 min | `report/VIDEO_SCRIPT.md` |
+| Video 10–15 min (to record and email) | slides `report/slides.pdf`, two-speaker script with screen cues `report/VIDEO_SCRIPT.md` |
+| Hyperparameter tuning | dev-set grid `scripts/tune.py`, results `results/tuning_roberta-base.md` |
 
 ## Prohibited practices, and how we respect them
 
