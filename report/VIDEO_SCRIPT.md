@@ -1,4 +1,4 @@
-# Script de la vidéo · 12:20 (le sujet demande 10 à 15 minutes)
+# Script de la vidéo · 12:47 (le sujet demande 10 à 15 minutes)
 
 > Généré depuis `report/video_plan.yaml` par `python -m scripts.video_plan` : modifiez le YAML, pas ce fichier.
 
@@ -16,84 +16,84 @@ Chacun doit pouvoir expliquer chaque phrase, y compris celles de l'autre : le pr
 
 > Bonjour, je suis Pollux, et avec Saty on vous présente notre projet : l'analyse de sentiment par aspect, sur des avis d'ordinateurs portables et de restaurants.
 
-**⏱️ 0:20 → 1:05 · 🎤 Pollux** · 🖼️ `demo/demo_01_one_review.mp4`, `slides/slide_02.png`
-_Le clip de la démo, puis la diapositive 2 pendant la fin de la phrase._
+**⏱️ 0:20 → 1:20 · 🎤 Pollux** · 🖼️ `demo/demo_01_one_review.mp4 · 45 s`, `slides/slide_02.png · 15 s`
+_Le clip de la démo, puis la diapositive 2 pour les cas difficiles._
 
 > Prenez cet avis : « la batterie est géniale, mais l'écran est trop sombre et le support n'a jamais répondu ». Positif ou négatif ? Les deux. Une seule note par avis efface justement ce qui intéresse une équipe produit. Notre système fait deux choses : il trouve les aspects dont parle l'avis, ici battery life, screen et support, et il donne l'opinion sur chacun. Vert pour positif, rouge pour négatif. Ce qui rend la tâche difficile : des aspects jamais vus à l'entraînement, des négations, plusieurs opinions dans la même phrase, et des aspects implicites, comme « on a attendu une heure », qui critique le service sans le nommer.
 
 ### 2. Les données et la mesure
 
-**⏱️ 1:05 → 2:00 · 🎤 Saty** · 🖼️ `slides/slide_03.png`, `figures/classes.png`
+**⏱️ 1:20 → 2:15 · 🎤 Saty** · 🖼️ `slides/slide_03.png`, `figures/classes.png`
 
 > On a pris le benchmark de référence, SemEval 2014 tâche 4 : environ 3 000 phrases d'entraînement par domaine, chaque aspect annoté avec sa position exacte et sa polarité. On aurait pu prendre SemEval 2015 ou 2016, mais 2014 est celui sur lequel tout le monde compare, donc nos chiffres restent comparables à la littérature. Trois décisions dès le départ. Un : 10 % de l'entraînement mis de côté pour la validation. Tous les choix se font dessus, le test n'est lu qu'une fois par expérience. Deux : on a vérifié chaque position annotée contre le texte, parce qu'une erreur ici donnerait de fausses étiquettes sans qu'on le voie. Trois : la métrique. Plus de la moitié des aspects sont positifs. Répondre toujours « positif » donne 53 à 65 % d'accuracy, mais seulement 23 à 26 de macro-F1. On utilise donc le macro-F1, qui donne le même poids aux trois classes.
 
 ### 3. Comment on a construit le système
 
-**⏱️ 2:00 → 2:40 · 🎤 Pollux** · 🖼️ `slides/slide_04.png`
+**⏱️ 2:15 → 2:55 · 🎤 Pollux** · 🖼️ `slides/slide_04.png`
 
 > Notre démarche : partir simple, mesurer, puis ajouter de la complexité seulement si elle paie. D'abord des baselines : une liste des aspects vus à l'entraînement, une régression logistique sur les mots voisins, VADER, un TF-IDF, et un LLM sans entraînement. Si un transformer ne les bat pas nettement, il ne vaut pas son coût. Ensuite trois modèles fine-tunés : un étiqueteur pour trouver les aspects, un classifieur pour leur polarité, et un modèle joint qui fait les deux avec un seul encodeur. On a écarté les LSTM et les réseaux sur graphe : avec 3 000 phrases, un encodeur pré-entraîné apprend beaucoup mieux qu'un modèle partant de zéro.
 
-**⏱️ 2:40 → 3:15 · 🎤 Pollux** · 🖼️ `code/code_01_encode_tagging.png`
+**⏱️ 2:55 → 3:30 · 🎤 Pollux** · 🖼️ `code/code_01_encode_tagging.png`
 
 > Pour trouver les aspects, on étiquette chaque morceau de mot : début d'aspect, intérieur, ou rien. C'est le schéma B-I-O. Le piège, c'est que le tokenizer découpe les mots : « touchpad » devient « touch » et « pad ». On utilise les positions en caractères renvoyées par le tokenizer pour donner la bonne étiquette à chaque morceau, puis on recolle en mots entiers à la sortie. L'alternative, énumérer tous les segments possibles, coûte beaucoup plus cher pour un gain faible sur des aspects de un à trois mots.
 
-**⏱️ 3:15 → 3:55 · 🎤 Pollux** · 🖼️ `code/code_03_JointABSA.png`, `code/code_02_span_pool.png`
+**⏱️ 3:30 → 4:10 · 🎤 Pollux** · 🖼️ `code/code_03_JointABSA.png`, `code/code_02_span_pool.png`
 
 > Le modèle joint : un encodeur, deux têtes. La première prédit les étiquettes B-I-O. La seconde fait la moyenne des vecteurs de chaque aspect et prédit sa polarité. La perte est un mélange pondéré des deux, avec un poids lambda. Détail important : pendant l'entraînement, la tête de polarité reçoit les vrais aspects, parce qu'au début les aspects prédits sont faux et elle apprendrait du bruit. Au test, elle reçoit ceux prédits par la première tête. Résultat : un seul passage dans le réseau pour toute la tâche, au lieu de deux modèles en chaîne.
 
 ### 4. Entraîner et mesurer proprement
 
-**⏱️ 3:55 → 4:40 · 🎤 Saty** · 🖼️ `code/code_05__fit.png`, `slides/slide_05.png`
+**⏱️ 4:10 → 4:55 · 🎤 Saty** · 🖼️ `code/code_05__fit.png`, `slides/slide_05.png`
 
 > L'entraînement suit la recette classique du fine-tuning : AdamW, un learning rate faible pour l'encodeur déjà pré-entraîné, dix fois plus fort pour les têtes qui partent de zéro, un warm-up au début. On garde l'époque qui marche le mieux sur la validation. On a écrit notre propre boucle plutôt que le Trainer de Hugging Face, parce qu'il fallait deux learning rates, une perte jointe et le même code pour quatre tâches. Chaque expérience est un fichier de configuration : une ablation, c'est une seule ligne qui change. On a utilisé deux encodeurs : ELECTRA-small, 14 millions de paramètres, qui tourne sur un portable, et RoBERTa-base, 125 millions, sur un GPU de Colab.
 
-**⏱️ 4:40 → 5:20 · 🎤 Saty** · 🖼️ `code/code_06_macro_f1_stat.png`, `code/code_07_paired_bootstrap.png`
+**⏱️ 4:55 → 5:35 · 🎤 Saty** · 🖼️ `code/code_06_macro_f1_stat.png`, `code/code_07_paired_bootstrap.png`
 
 > Une différence de score ne suffit pas, il faut savoir si elle est réelle. On calcule des intervalles de confiance par bootstrap : on retire au hasard des phrases du test mille fois et on recalcule le score. On tire des phrases entières, pas des aspects un par un, parce que deux aspects de la même phrase ne sont pas indépendants. Pour comparer deux modèles, on fait un bootstrap apparié : les deux sont notés sur les mêmes phrases tirées. Et on a lancé trois seeds : le score bouge de moins d'un point, donc on n'interprète pas les écarts plus petits.
 
 ### 5. Résultats
 
-**⏱️ 5:20 → 6:10 · 🎤 Saty** · 🖼️ `slides/slide_06.png`, `figures/main_results.png`
+**⏱️ 5:35 → 6:25 · 🎤 Saty** · 🖼️ `slides/slide_06.png`, `figures/main_results.png`
 
 > Les résultats sur le test, avec RoBERTa. Trouver les aspects : de 58 à 84 de F1 sur les ordinateurs, de 73 à 90 sur les restaurants. L'opinion sur chaque aspect : de 60 à 76, et de 64 à 78. La tâche complète, aspect et opinion justes en même temps : de 41 à 65, et de 57 à 74. Tous ces gains sont significatifs, p inférieur à 0,001. Le petit modèle sur CPU garde 93 à 98 % de ces scores avec neuf fois moins de paramètres : c'est lui qui tourne dans la démo.
 
-**⏱️ 6:10 → 6:45 · 🎤 Saty** · 🖼️ `slides/slide_07.png`
+**⏱️ 6:25 → 7:00 · 🎤 Saty** · 🖼️ `slides/slide_07.png`
 
 > On s'est demandé si un LLM suffisait. Qwen, 1,5 milliard de paramètres, sans entraînement : 62 sans exemple. Avec trois exemples dans le prompt, 76,5 sur les ordinateurs, autant que RoBERTa, mais 8 points de moins sur les restaurants. Il est douze fois plus gros, il lui faut un GPU, et il ne sait pas trouver les aspects tout seul. On a choisi un modèle ouvert en local plutôt qu'une API commerciale : c'est reproductible, et le sujet interdit de reposer sur des appels d'API.
 
-**⏱️ 6:45 → 7:15 · 🎤 Pollux** · 🖼️ `slides/slide_11.png`
+**⏱️ 7:00 → 7:30 · 🎤 Pollux** · 🖼️ `slides/slide_11.png`
 
 > On a réglé les hyperparamètres sur la validation uniquement : learning rate, type de pooling, poids lambda du modèle joint et nombre d'époques. Le détail est dans le rapport : la configuration choisie sur la validation, et son score de test, lu une seule fois.
 
 ### 6. Ce qui compte vraiment
 
-**⏱️ 7:15 → 8:20 · 🎤 Pollux** · 🖼️ `slides/slide_08.png`, `figures/ablations.png`
+**⏱️ 7:30 → 8:35 · 🎤 Pollux** · 🖼️ `slides/slide_08.png`, `figures/ablations.png`
 
 > Les ablations : on change un seul élément et on mesure ce que ça coûte. Le plus fort : si on gèle l'encodeur, on perd 26 points avec le petit modèle et 50 avec RoBERTa. Le gain vient du fine-tuning. Celui qui nous a le plus appris : si on ne dit pas au modèle quel aspect juger, on ne perd qu'un point en moyenne. Ça nous a surpris, alors on a séparé les phrases. Dans une phrase à une seule opinion, tous les aspects ont la même polarité, savoir lequel juger ne sert à rien. Dans les 105 aspects des phrases qui mélangent les opinions, connaître l'aspect vaut 18,6 points, avec p inférieur à 0,001. La moyenne cachait l'effet, parce que ces phrases sont rares dans SemEval. Dernier point : la taille du modèle change le meilleur choix. Avec RoBERTa, faire la moyenne des vecteurs de l'aspect bat le premier token de 3 points.
 
 ### 7. Où le modèle se trompe
 
-**⏱️ 8:20 → 9:25 · 🎤 Saty** · 🖼️ `slides/slide_09.png`, `figures/errors.png`, `figures/confusion.png`
+**⏱️ 8:35 → 9:40 · 🎤 Saty** · 🖼️ `slides/slide_09.png`, `figures/errors.png`, `figures/confusion.png`
 
 > On a classé toutes les erreurs du test, pour les deux modèles : négation, contraste, comparaison, plusieurs opinions, neutre. Puis on les a lues. Le modèle plus gros corrige environ un quart des erreurs de négation et de contraste : « Did not enjoy the new Windows 8 », le petit modèle voit « enjoy » et dit positif, RoBERTa dit négatif. Mais il ne corrige aucune erreur sur le neutre : elles passent de 100 à 110, 39 % de tout ce qui reste. Exemple : « I wanted a computer with great performance ». C'est un souhait, pas un avis, et le modèle dit positif. Parfois c'est l'annotation qui est discutable. Pour l'extraction, presque la moitié des erreurs sont des frontières : « battery » au lieu de « battery life ».
 
-**⏱️ 9:25 → 10:15 · 🎤 Saty** · 🖼️ `slides/slide_10.png`, `code/code_04_CRF_decode.png`, `code/code_08_negate_example.png`
+**⏱️ 9:40 → 10:30 · 🎤 Saty** · 🖼️ `slides/slide_10.png`, `code/code_04_CRF_decode.png`, `code/code_08_negate_example.png`
 
 > De cette analyse, on a tiré deux corrections, et honnêtement, aucune n'a marché. Une couche CRF, qu'on a codée nous-mêmes, pour les frontières : entre moins 0,1 et plus 1,2 point, jamais significatif. Le modèle ne produisait déjà presque jamais de suite d'étiquettes invalide ; le vrai problème, c'est de savoir où s'arrête l'aspect. Et des exemples générés avec négation : « the screen is great » devient « the screen is not great », étiqueté négatif. Le petit modèle perd 3 à 5 points : il apprend un raccourci, « not » égale négatif. On le garde dans le rapport, parce qu'un échec bien expliqué dit où chercher ensuite.
 
 ### 8. La démo
 
-**⏱️ 10:15 → 11:25 · 🎤 Pollux** · 🖼️ `demo/demo_02_why_this_polarity.mp4`, `demo/demo_03_restaurants_implicit.mp4`, `demo/demo_04_dashboard.mp4`, `demo/demo_05_empty_input.mp4`
+**⏱️ 10:30 → 11:52 · 🎤 Pollux** · 🖼️ `demo/demo_02_why_this_polarity.mp4 · 22 s`, `demo/demo_03_restaurants_implicit.mp4 · 22 s`, `demo/demo_04_dashboard.mp4 · 30 s`, `demo/demo_05_empty_input.mp4 · 8 s`
 
-> La démo. Pour chaque aspect, la confiance du modèle, le temps de calcul et la taille du modèle. « Pourquoi cette polarité ? » : on retire chaque mot un par un et on mesure la baisse de probabilité. Pour « screen », c'est « dim » qui compte le plus, ce qui est rassurant. Sur les restaurants, on trouve aussi la catégorie implicite, ici le service. Avec plusieurs avis, on obtient un tableau de bord des aspects les plus cités, exportable en CSV. Et une entrée vide donne un message clair au lieu d'une erreur. Le tout tourne dans Docker, construit et testé automatiquement à chaque modification du code.
+> La démo tourne avec le petit modèle, sur le CPU d'un portable : moins d'une seconde par avis. « Pourquoi cette polarité ? » : on retire chaque mot un par un et on mesure la baisse de probabilité. Pour « battery life », enlever « amazing » fait tomber le positif de 99 points : le modèle regarde le bon mot. Pour « screen », aucun mot seul ne change rien, parce que « too » et « dim » portent chacun l'opinion : c'est la limite de cette méthode quand les indices sont redondants. Sur les restaurants, on trouve aussi les catégories implicites : la nourriture positive, le service négatif. Avec plusieurs avis, un tableau de bord des aspects les plus cités, exportable en CSV. Et une entrée vide donne un message clair, pas une erreur. Le tout tourne dans Docker, construit et testé automatiquement à chaque modification du code.
 
 ### 9. Conclusion
 
-**⏱️ 11:25 → 12:05 · 🎤 Saty** · 🖼️ `slides/slide_13.png`
+**⏱️ 11:52 → 12:32 · 🎤 Saty** · 🖼️ `slides/slide_13.png`
 
 > Ce qu'on retient. Le fine-tuning d'un encodeur pré-entraîné est l'étape décisive ; les détails d'architecture bougent les scores d'un à trois points. Savoir quel aspect juger compte exactement là où l'analyse par aspect sert. Un modèle plus gros corrige la portée des mots, comme la négation, mais pas la frontière du neutre. La suite logique : extraire aussi les mots d'opinion, pour séparer « mentionné » de « évalué ».
 
-**⏱️ 12:05 → 12:20 · 🎤 Pollux** · 🖼️ `slides/slide_13.png`
+**⏱️ 12:32 → 12:47 · 🎤 Pollux** · 🖼️ `slides/slide_13.png`
 
 > Tout le projet se relance depuis le dépôt : code, données, résultats, rapport et démo. Merci.
 

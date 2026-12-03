@@ -98,7 +98,7 @@ What the brief asks for, what we did, and where to find it (full map: [`docs/REQ
 | Criterion | Points | Evidence |
 |---|---|---|
 | Implementation | 30 | Modular code, typed and documented; CRF written from scratch; one config-driven training loop; 28 unit tests; pinned dependencies; every number reproducible with one command |
-| Experimentation | 20 | 5 baselines + LLM; 2 encoders (+ RoBERTa-large); 10 ablations; 3 seeds; dev-set tuning; bootstrap CIs and paired tests |
+| Experimentation | 20 | 5 baselines + LLM; 2 encoders; 10 ablations; 3 seeds; dev-set tuning; bootstrap CIs and paired tests |
 | Error analysis | 15 | Every test error of both encoders categorised (616 polarity, 698 extraction); quantitative tables; qualitative examples; what scale fixes and what it does not |
 | Technical report | 15 | All required sections, 17 references, 10 pages |
 | Demo and presentation | 10 | Streamlit demo with explanations and dashboard; slides and script for the video |
@@ -188,7 +188,7 @@ Each decision, the alternative, and why. The evidence column points to an experi
 | Decision | Alternative | Why (evidence) |
 |---|---|---|
 | Fine-tune a pretrained encoder | Train from scratch, frozen features | 3,000 sentences cannot teach English; frozen encoder −26 / −50 points. |
-| Two encoders: ELECTRA-small and RoBERTa-base (+ large) | One | Shows what scale changes; ELECTRA keeps 93–98% of RoBERTa's score on a CPU. |
+| Two encoders: ELECTRA-small and RoBERTa-base | One | Shows what scale changes; ELECTRA keeps 93–98% of RoBERTa's score on a CPU. |
 | BIO tagging with offset alignment | Span enumeration | Simple, handles multi-word terms, labels exact at character level. |
 | (sentence, aspect) pair input | Sentence only | +18.6 points on mixed-opinion sentences (RoBERTa). |
 | First-token pooling as the main setting | Span pooling | Equal with ELECTRA; span pooling wins with RoBERTa (+3.0). Kept as an ablation so both are reported. |
@@ -203,7 +203,7 @@ Each decision, the alternative, and why. The evidence column points to an experi
 | Decision | Why |
 |---|---|
 | AdamW, weight decay 0.01, 10% warm-up then linear decay | Standard fine-tuning recipe; warm-up protects pretrained weights from the random head's first gradients. |
-| Encoder LR 1e-4 (ELECTRA) / 2e-5 (RoBERTa) / 1e-5 (large), heads 10× higher | Each model's published recipe; new heads start random and need bigger steps. |
+| Encoder LR 1e-4 (ELECTRA) / 2e-5 (RoBERTa), heads 10× higher | Each model's published recipe; new heads start random and need bigger steps. |
 | 5 epochs, best dev epoch kept | Dev curves flatten after 3–4 epochs; the joint model is the exception (tuned up to 8). |
 | Clipping 1.0, dropout 0.1, batch 16, max length 128 | Common defaults; the longest sentence has 91 sub-tokens, nothing is cut. |
 | YAML config + command-line overrides, fixed seeds | Any number is reproduced by one command; an ablation differs from the main run by one key. |
@@ -218,13 +218,13 @@ python -m src.training --set task=ate use_crf=true        # tagger with CRF
 make experiments                                          # whole suite on CPU (ELECTRA-small)
 python -m scripts.llm_baseline --domain laptops --shots 3 # prompted LLM baseline (GPU recommended)
 python -m scripts.tune --profile colab                    # dev-set tuning grid (GPU)
-python -m scripts.run_experiments --profile large         # RoBERTa-large main runs (GPU)
+python -m scripts.run_experiments --profile large         # RoBERTa-large main runs (ready, not run: needs an A100)
 ```
 
 **On a GPU (Google Colab).** Make an archive with
 `git archive --format=zip -o absa-semeval2014.zip --prefix=absa-semeval2014/ HEAD`, open
 [`notebooks/colab_train.ipynb`](notebooks/colab_train.ipynb), choose a GPU runtime, upload the archive and *Run all*.
-It runs the LLM baselines, the RoBERTa-base suite, the tuning grid and RoBERTa-large, then downloads one zip with every
+It runs the LLM baselines, the RoBERTa-base suite and the tuning grid, then downloads one zip with every
 result; unzip it at the project root. On an A100 the whole thing takes about an hour.
 
 **Tuning.** [`scripts/tune.py`](scripts/tune.py) trains a small grid per task (learning rate and pooling for
@@ -379,13 +379,27 @@ nlp-absa-semeval2014/
 
 ## Video
 
-The brief asks for a 10–15 minute video presentation, sent to the teacher by email. Everything is ready except the
-recording:
+The brief asks for a 10–15 minute video, sent to the teacher by email. Everything except the voice is generated:
 
-* **Slides**: [`report/slides.pdf`](report/slides.pdf) (13 slides, made from `report/slides.html` by `make report`).
-* **Script**: [`report/VIDEO_SCRIPT.md`](report/VIDEO_SCRIPT.md), in French, about 11 minutes, split between Pollux and
-  Saty, with what to show on screen at each moment and a list of likely questions.
-* **Recording**: OBS or `Win + Alt + R`, demo running locally, browser zoom 125%.
+```bash
+make video        # or: python -m scripts.make_video_assets && python -m scripts.video_plan && python -m scripts.rough_cut
+```
+
+| Output | What it is |
+|---|---|
+| [`report/video_plan.yaml`](report/video_plan.yaml) | **The source**: 17 shots, who speaks, how long, what is on screen, and the French voice-over text |
+| [`report/VIDEO_SCRIPT.md`](report/VIDEO_SCRIPT.md) | The script to rehearse, generated from the plan, with likely questions and answers |
+| `video/index.html` | The editing page: every shot in order with its images, clips and text, plus the CapCut steps |
+| `video/shots/NN_*.mp4` | One silent MP4 per shot, already at its target length |
+| `video/rough_cut.mp4` | All shots joined (about 12.5 minutes): record the voice-over on top of it |
+| `video/slides`, `code`, `figures`, `report`, `demo` | The sources: slides at 1080p, annotated code cards, report figures and pages, and five demo clips recorded with Playwright |
+
+The demo clips are recorded by a script (`scripts/make_video_assets.py`) that drives the real app: it types at human
+speed and trims the loading time, so they can be re-recorded identically whenever the model changes. `video/` is
+generated and not committed.
+
+To finish the video: open `video/index.html`, import `video/shots/` into CapCut (or Canva) in order, record the
+voice-over shot by shot (Pollux and Saty alternate), adjust each shot to its voice, export in 1080p.
 
 ## Questions to expect
 

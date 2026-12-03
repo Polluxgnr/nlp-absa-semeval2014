@@ -20,9 +20,9 @@ shots:
   - id: problem
     section: "1. Le problème"
     speaker: Pollux
-    seconds: 45
-    assets: [demo/demo_01_one_review.mp4, slides/slide_02.png]
-    show: "Le clip de la démo, puis la diapositive 2 pendant la fin de la phrase."
+    seconds: 60
+    assets: [demo/demo_01_one_review.mp4@45, slides/slide_02.png@15]
+    show: "Le clip de la démo, puis la diapositive 2 pour les cas difficiles."
     say: >
       Prenez cet avis : « la batterie est géniale, mais l'écran est trop sombre et le support n'a jamais
       répondu ». Positif ou négatif ? Les deux. Une seule note par avis efface justement ce qui intéresse une
@@ -191,15 +191,17 @@ shots:
   - id: demo
     section: "8. La démo"
     speaker: Pollux
-    seconds: 70
-    assets: [demo/demo_02_why_this_polarity.mp4, demo/demo_03_restaurants_implicit.mp4, demo/demo_04_dashboard.mp4, demo/demo_05_empty_input.mp4]
+    seconds: 82
+    assets: [demo/demo_02_why_this_polarity.mp4@22, demo/demo_03_restaurants_implicit.mp4@22, demo/demo_04_dashboard.mp4@30, demo/demo_05_empty_input.mp4@8]
     say: >
-      La démo. Pour chaque aspect, la confiance du modèle, le temps de calcul et la taille du modèle. « Pourquoi
-      cette polarité ? » : on retire chaque mot un par un et on mesure la baisse de probabilité. Pour « screen »,
-      c'est « dim » qui compte le plus, ce qui est rassurant. Sur les restaurants, on trouve aussi la catégorie
-      implicite, ici le service. Avec plusieurs avis, on obtient un tableau de bord des aspects les plus cités,
-      exportable en CSV. Et une entrée vide donne un message clair au lieu d'une erreur. Le tout tourne dans
-      Docker, construit et testé automatiquement à chaque modification du code.
+      La démo tourne avec le petit modèle, sur le CPU d'un portable : moins d'une seconde par avis.
+      « Pourquoi cette polarité ? » : on retire chaque mot un par un et on mesure la baisse de probabilité. Pour
+      « battery life », enlever « amazing » fait tomber le positif de 99 points : le modèle regarde le bon mot. Pour
+      « screen », aucun mot seul ne change rien, parce que « too » et « dim » portent chacun l'opinion : c'est la
+      limite de cette méthode quand les indices sont redondants. Sur les restaurants, on trouve aussi les
+      catégories implicites : la nourriture positive, le service négatif. Avec plusieurs avis, un tableau de bord
+      des aspects les plus cités, exportable en CSV. Et une entrée vide donne un message clair, pas une erreur.
+      Le tout tourne dans Docker, construit et testé automatiquement à chaque modification du code.
 
   - id: conclusion
     section: "9. Conclusion"

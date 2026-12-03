@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import contextlib
 import shutil
 import subprocess
 import sys
@@ -108,31 +109,48 @@ def copy_figures_and_report() -> None:
         page.get_pixmap(dpi=160).save(str(OUT / "report" / f"report_page_{i:02d}.png"))
 
 
-def to_mp4(webm: Path, mp4: Path) -> None:
-    """Re-encode a Playwright .webm recording to H.264 MP4 (what CapCut and Canva import best)."""
+def to_mp4(webm: Path, mp4: Path, skip: float = 0.0) -> None:
+    """Re-encode a Playwright .webm to 1080p H.264 MP4, dropping the first ``skip`` seconds (page loading)."""
     import imageio_ffmpeg
 
-    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(webm),
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-r", "30", str(mp4)], check=True)
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-ss", f"{skip:.2f}", "-i", str(webm),
+                    "-vf", f"scale={W}:{H}:flags=lanczos", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                    "-r", "30", str(mp4)], check=True)
     webm.unlink()
 
 
+# The app is recorded at 1440×810 and scaled to 1080p: text comes out about 33% larger than at native 1920.
+REC_W, REC_H = 1440, 810
+
+
+def settle(page, extra_ms: int = 800) -> None:
+    """Wait until Streamlit has finished rerunning (its status widget disappears), then a short pause."""
+    page.wait_for_timeout(300)
+    status = page.locator("[data-testid='stStatusWidget']")
+    with contextlib.suppress(Exception):  # the widget may never appear on a fast rerun
+        status.wait_for(state="hidden", timeout=120_000)
+    page.wait_for_timeout(extra_ms)
+
+
 def record_demo(browser, url: str) -> None:
-    """Scripted demo clips, typed at human speed, one MP4 per clip."""
+    """Scripted demo clips, typed at human speed, one MP4 per clip, loading time trimmed."""
 
     def clip(name: str, actions) -> None:
-        ctx = browser.new_context(viewport={"width": 1600, "height": 900}, device_scale_factor=1.2,
-                                  record_video_dir=str(OUT / "demo"), record_video_size={"width": W, "height": H})
+        ctx = browser.new_context(viewport={"width": REC_W, "height": REC_H},
+                                  record_video_dir=str(OUT / "demo"), record_video_size={"width": REC_W, "height": REC_H})
+        t0 = time.perf_counter()
         page = ctx.new_page()
         page.goto(url)
         page.get_by_label("Review", exact=True).wait_for(timeout=120_000)
-        page.wait_for_timeout(1500)
+        settle(page, 0)
+        skip = max(0.0, time.perf_counter() - t0 - 0.3)
+        page.wait_for_timeout(1200)
         actions(page)
         page.wait_for_timeout(1500)
         video = page.video.path()
         ctx.close()
-        to_mp4(Path(video), OUT / "demo" / f"{name}.mp4")
-        print("  recorded", name)
+        to_mp4(Path(video), OUT / "demo" / f"{name}.mp4", skip)
+        print(f"  recorded {name} (trimmed {skip:.1f}s of loading)")
 
     def analyse(page, text: str) -> None:
         box = page.get_by_label("Review", exact=True)
@@ -142,50 +160,52 @@ def record_demo(browser, url: str) -> None:
         page.wait_for_timeout(600)
         page.get_by_role("button", name="Analyse").click()
         page.get_by_text("Inference time").wait_for(timeout=60_000)
-        page.wait_for_timeout(2500)
+        settle(page, 2500)
 
     def one_review(page) -> None:
         analyse(page, "The battery life is amazing but the screen is too dim and support never answered.")
+        page.mouse.wheel(0, 420)
+        page.wait_for_timeout(3500)
         page.mouse.wheel(0, 500)
         page.wait_for_timeout(3500)
-        page.mouse.wheel(0, 600)
-        page.wait_for_timeout(3000)
 
     def explain(page) -> None:
         analyse(page, "The battery life is amazing but the screen is too dim and support never answered.")
         page.get_by_text("Why this polarity?").scroll_into_view_if_needed()
-        page.wait_for_timeout(1200)
-        sel = page.locator("div[data-baseweb='select']").last
-        sel.click()
-        page.wait_for_timeout(800)
-        page.get_by_role("option").filter(has_text="screen").first.click()
-        page.wait_for_timeout(2500)
-        page.mouse.wheel(0, 500)
-        page.wait_for_timeout(4500)
+        page.wait_for_timeout(1500)
+        page.locator("div[data-baseweb='select']").last.click()
+        page.wait_for_timeout(900)
+        page.get_by_role("option").filter(has_text="battery life").first.click()
+        settle(page, 1500)
+        page.get_by_text("Occlusion: each word").scroll_into_view_if_needed()
+        page.mouse.wheel(0, 250)
+        page.wait_for_timeout(6000)
 
     def restaurants(page) -> None:
         page.get_by_text("restaurants", exact=True).first.click()
-        page.wait_for_timeout(2500)
+        settle(page, 1500)
         analyse(page, "The food was delicious but the waiter was rude and we waited an hour.")
-        page.mouse.wheel(0, 700)
-        page.wait_for_timeout(4500)
+        page.mouse.wheel(0, 420)
+        page.wait_for_timeout(3000)
+        page.get_by_text("Implicit aspects (categories)").scroll_into_view_if_needed()
+        page.wait_for_timeout(5000)
 
     def dashboard(page) -> None:
         page.get_by_role("tab", name="Analyse many reviews").click()
-        page.wait_for_timeout(2000)
+        page.wait_for_timeout(2500)
         page.get_by_role("button", name="Build the dashboard").click()
         page.get_by_text("reviews analysed").wait_for(timeout=120_000)
-        page.wait_for_timeout(1500)
+        settle(page, 2000)
+        page.get_by_text("reviews analysed").scroll_into_view_if_needed()
+        page.wait_for_timeout(5000)
         page.mouse.wheel(0, 450)
-        page.wait_for_timeout(4000)
-        page.mouse.wheel(0, 500)
-        page.wait_for_timeout(3500)
+        page.wait_for_timeout(5000)
 
     def bad_input(page) -> None:
         page.get_by_label("Review", exact=True).click()
-        page.wait_for_timeout(500)
+        page.wait_for_timeout(800)
         page.get_by_role("button", name="Analyse").click()
-        page.wait_for_timeout(3500)
+        settle(page, 4000)
 
     for name, fn in [("demo_01_one_review", one_review), ("demo_02_why_this_polarity", explain),
                      ("demo_03_restaurants_implicit", restaurants), ("demo_04_dashboard", dashboard),

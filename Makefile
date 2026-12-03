@@ -1,7 +1,7 @@
 # One command per step. Windows without make: run the commands shown after each target.
 PY ?= python
 
-.PHONY: install data baselines experiments gpu tune large tables errors test lint demo docker report clean
+.PHONY: install data baselines experiments gpu tune large tables errors test lint demo docker report video clean
 
 install:      ## pinned dependencies
 	$(PY) -m pip install -r requirements.txt
@@ -50,6 +50,11 @@ docker:
 
 report:       ## figures + report.pdf + report/slides.pdf from the current results
 	$(PY) -m report.build_report
+
+video: report ## video/: slides, code cards, figures, recorded demo clips, editing page, shots and a silent rough cut
+	$(PY) -m scripts.make_video_assets
+	$(PY) -m scripts.video_plan
+	$(PY) -m scripts.rough_cut
 
 clean:
 	rm -rf .pytest_cache .ruff_cache results/cache **/__pycache__

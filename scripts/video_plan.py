@@ -51,7 +51,8 @@ def render_script(plan: dict) -> str:
         if s["section"] != section:
             section = s["section"]
             md += [f"### {section}", ""]
-        md.append(f"**⏱️ {s['start']} → {s['end']} · 🎤 {s['speaker']}** · 🖼️ " + ", ".join(f"`{a}`" for a in s["assets"]))
+        md.append(f"**⏱️ {s['start']} → {s['end']} · 🎤 {s['speaker']}** · 🖼️ "
+                  + ", ".join(f"`{a.replace('@', ' · ')} s`" if "@" in a else f"`{a}`" for a in s["assets"]))
         if s.get("show"):
             md.append(f"_{s['show']}_")
         md += ["", "> " + s["say"].strip(), ""]
@@ -60,14 +61,17 @@ def render_script(plan: dict) -> str:
     return "\n".join(md) + "\n"
 
 
-def asset_html(path: str) -> str:
+def asset_html(entry: str) -> str:
     """Thumbnail for an image, a player for a clip, a placeholder if the file is not built yet."""
+    path, _, secs = entry.partition("@")
     exists = (PAGE.parent / path).exists()
     if not exists:
         return f'<div class="missing">{html.escape(path)}<br><small>run make video</small></div>'
     if path.endswith(".mp4"):
-        return f'<figure><video src="{path}" controls preload="metadata"></video><figcaption>{path}</figcaption></figure>'
-    return f'<figure><a href="{path}" target="_blank"><img src="{path}" loading="lazy" alt=""></a><figcaption>{path}</figcaption></figure>'
+        return (f'<figure><video src="{path}" controls preload="metadata"></video>'
+                f'<figcaption>{path}{" · " + secs + " s" if secs else ""}</figcaption></figure>')
+    return (f'<figure><a href="{path}" target="_blank"><img src="{path}" loading="lazy" alt=""></a>'
+            f'<figcaption>{path}{" · " + secs + " s" if secs else ""}</figcaption></figure>')
 
 
 def render_page(plan: dict) -> str:
@@ -124,11 +128,11 @@ blockquote {{ margin:12px 0 0; padding:10px 14px; background:var(--bg); border-r
 <div class="links">{link_html}</div>
 <h2>Monter la vidéo dans CapCut (ou Canva)</h2>
 <ol class="steps">
-<li>Nouveau projet 16:9, 1920×1080. Importez tout le dossier <code>video/</code> (slides, code, figures, demo, report).</li>
-<li>Posez les fichiers sur la piste dans l'ordre des plans ci-dessous ; donnez à chaque image la durée indiquée. Pour un plan à plusieurs fichiers, partagez la durée entre eux.</li>
-<li>Enregistrez la voix plan par plan avec <i>Voix off</i> (micro) en lisant le texte du plan ; un plan raté se refait seul.</li>
-<li>Ajustez la durée de chaque image à la voix (clic droit → <i>Adapter à l'audio</i> ou tirez le bord du clip). Les clips de démo peuvent être accélérés à 1,25×.</li>
-<li>Option : léger zoom (Ken Burns) sur les images de code et de figures ; transitions simples (fondu court) entre sections seulement.</li>
+<li><b>Le plus rapide.</b> <code>video/shots/</code> contient un MP4 par plan, déjà à la bonne durée (images avec un léger zoom, clips de démo accélérés si besoin), et <code>video/rough_cut.mp4</code> les met bout à bout. Nouveau projet CapCut 16:9, importez les fichiers de <code>shots/</code> et posez-les dans l'ordre (01, 02, …).</li>
+<li>Enregistrez la voix plan par plan (<i>Voix off</i>, micro) en lisant le texte sous chaque plan ci-dessous. Un plan raté se refait seul.</li>
+<li>Calez chaque plan sur sa voix : tirez le bord du clip pour l'allonger ou le raccourcir (clic droit → <i>Vitesse</i> pour un clip de démo).</li>
+<li>Pour retoucher un plan, les fichiers sources sont dans <code>slides/</code>, <code>code/</code>, <code>figures/</code>, <code>demo/</code> et <code>report/</code> (pages du rapport).</li>
+<li>Transitions : un fondu court entre les sections seulement. Musique : non, la voix suffit.</li>
 <li>Export 1080p, 30 i/s, MP4. Vérifiez la durée (10 à 15 min), puis envoyez le lien au professeur.</li>
 </ol>
 <h2>Plans</h2>

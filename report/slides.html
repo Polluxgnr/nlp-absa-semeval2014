@@ -47,7 +47,7 @@ img.fig { width: 100%; }
   <h1>Aspect-Based Sentiment Analysis<br>on product and restaurant reviews</h1>
   <p class="sub">Find what a review talks about, and the opinion on each thing.</p>
   <p style="margin-top:40px;font-size:22px">Pollux Gronier · Saty</p>
-  <div><span class="tag">SemEval-2014 Task 4</span><span class="tag">ELECTRA-small · RoBERTa-base/large</span><span class="tag">joint model</span><span class="tag">error analysis</span></div>
+  <div><span class="tag">SemEval-2014 Task 4</span><span class="tag">ELECTRA-small · RoBERTa-base</span><span class="tag">joint model</span><span class="tag">error analysis</span></div>
 </div></section>
 
 <!-- 2 -->
@@ -98,7 +98,7 @@ img.fig { width: 100%; }
   </div>
   <div style="display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:center;margin-top:40px;gap:6px">
     <div class="box">review text</div><div class="arrow">→</div>
-    <div class="box"><b>shared encoder</b><br>ELECTRA-small 14M · RoBERTa-base 125M · RoBERTa-large 355M</div><div class="arrow">→</div>
+    <div class="box"><b>shared encoder</b><br>ELECTRA-small 14M (CPU) · RoBERTa-base 125M (GPU)</div><div class="arrow">→</div>
     <div class="box">B-I-O tags → <b>aspects</b><br>span mean → MLP → <b>polarity</b></div>
   </div>
   <div class="take">Same code for every encoder: only the YAML config changes. Each ablation = one key changed.</div>
