@@ -1,0 +1,39 @@
+{
+  "accuracy": 0.8651785714285715,
+  "macro_f1": 0.7969549978365414,
+  "macro_f1_ci": [
+    0.7639247478975217,
+    0.831410278958344
+  ],
+  "best_dev": 0.764385548696036,
+  "best_epoch": 5,
+  "train_seconds": 189.8,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.7798,
+      "dev": 0.6164
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.4231,
+      "dev": 0.732
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.2612,
+      "dev": 0.7528
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.1674,
+      "dev": 0.7491
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.0786,
+      "dev": 0.7644
+    }
+  ],
+  "parameters": 124647939
+}

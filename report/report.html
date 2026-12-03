@@ -45,7 +45,7 @@ lexicon, feature-based and prompted-LLM baselines with fine-tuned transformers (
 classifier and a joint model sharing one encoder), each trained with a small CPU encoder (ELECTRA-small, 14M parameters)
 and a GPU one (RoBERTa-base, 125M). RoBERTa-base reaches 84.2 / 90.2 extraction F1, 76.3 / 78.4 polarity macro-F1 and
 65.5 / 74.2 end-to-end F1 (laptops / restaurants), +14 to +27 points over the best non-LLM baseline (p&nbsp;&lt;&nbsp;0.001);
-a prompted 1.5B-parameter LLM matches it on laptop polarity only. Ablations show that fine-tuning is decisive, that span
+a prompted 1.5B-parameter LLM matches it on laptop polarity only; dev-set tuning lifts end-to-end F1 to 68.6 / 76.6. Ablations show that fine-tuning is decisive, that span
 pooling beats the first-token vector at scale, and that giving the aspect to the model matters in multi-opinion sentences
 (+18.6 points, p&nbsp;&lt;&nbsp;0.001). The larger encoder removes a quarter of the negation and contrast errors but none
 of the neutral ones. A CRF layer and negation augmentation, derived from the error analysis, do not help.</p></div>
@@ -253,7 +253,27 @@ The <b>negation augmentation</b> hurts the small model (−2.8 laptops, −4.7 r
 <i>"did not enjoy"</i>) rarely follow the template, and 39–100 templated examples shift the class prior more than they teach
 scope. RoBERTa ignores the shortcut but gains nothing either.</p>
 
-<h3>4.4 Implicit aspects</h3>
+<h3>4.4 Hyperparameter tuning</h3>
+<p>The results above use each encoder's published recipe. We then tuned RoBERTa-base on the development set only
+(<code>scripts/tune.py</code>, 30 runs): learning rate (×0.5, ×1, ×1.5 of the recipe) and pooling for polarity, learning
+rate for extraction, and λ ∈ {0.3, 0.5, 0.7} with 5 or 8 epochs for the joint model. The configuration with the best dev
+score is selected and its test score read once (Table&nbsp;4).</p>
+<table>
+<tr><th>Task (RoBERTa-base)</th><th>Selected on dev</th><th class="n">Recipe</th><th class="n">Tuned</th><th class="n">Test range of the grid</th></tr>
+<tr><td>Extraction, laptops / restaurants (F1)</td><td>lr 3e-5</td><td class="n">84.2 / 90.2</td><td class="n"><b>87.1 / 90.8</b></td><td class="n">83.7–87.1 / 89.0–90.8</td></tr>
+<tr><td>Polarity, laptops (macro-F1)</td><td>span pooling, lr 3e-5</td><td class="n">76.3</td><td class="n">75.2</td><td class="n">74.1–79.3</td></tr>
+<tr><td>Polarity, restaurants (macro-F1)</td><td>span pooling, lr 2e-5</td><td class="n">78.4</td><td class="n"><b>81.1</b></td><td class="n">77.7–81.1</td></tr>
+<tr><td>End to end, laptops / restaurants (F1)</td><td>λ = 0.7, 8 epochs</td><td class="n">65.5 / 74.2</td><td class="n"><b>68.6 / 76.6</b></td><td class="n">60.4–68.6 / 72.0–77.0</td></tr>
+</table>
+<div class="cap">Table 4. Dev-set tuning of RoBERTa-base. Full grid: <code>results/tuning_roberta-base.md</code>.</div>
+<p>Tuning helps where the recipe was clearly off: the joint model wanted more epochs (its curves were still rising) and
+a larger tagging weight, gaining +3.1 and +2.4 end-to-end F1, and the tagger a higher learning rate (+2.9 on laptops).
+On laptop polarity, the configuration that wins on dev scores <i>lower</i> on test (75.2 vs 76.3), while other grid
+points reach 79.3. With 225 dev aspects, dev differences of one point are noise, so dev selection cannot separate
+configurations that close; choosing on test would report 79.3 and overstate the model. We report the dev-selected
+number. This is the same lesson as the seeds: below about one point, rankings are not reliable on SemEval-sized data.</p>
+
+<h3>4.5 Implicit aspects</h3>
 <p>The category model detects which of the five restaurant categories a sentence discusses with an F1 of 92.1 (precision
 94.4, recall 89.9) with RoBERTa (88.9 with ELECTRA), and gives the right polarity to 92.1% of correctly detected categories.
 It covers opinions that name no aspect term, such as <span class="ex">"we waited an hour"</span> (service, negative).</p>
@@ -278,7 +298,7 @@ training. The per-error CSV files (<code>results/error_analysis/</code>) were th
 <tr><td>Unseen aspect / other</td><td class="n">6</td><td class="n">6</td><td class="n">3</td><td class="n">4</td><td class="n">−42%</td></tr>
 <tr><td><b>Total</b></td><td class="n"><b>155</b></td><td class="n"><b>180</b></td><td class="n"><b>127</b></td><td class="n"><b>154</b></td><td class="n"><b>−16%</b></td></tr>
 </table>
-<div class="cap">Table 4. Polarity errors of the pair classifier by primary category (laptops: 638 aspects, restaurants: 1,120).</div>
+<div class="cap">Table 5. Polarity errors of the pair classifier by primary category (laptops: 638 aspects, restaurants: 1,120).</div>
 <figure><img src="figures/errors.png" style="width:72%"><div class="cap">Figure 4. Polarity errors per primary category, both domains summed. The larger encoder fixes scope errors, not neutral ones.</div></figure>
 <p><b>Scale fixes scope, not neutrality.</b> RoBERTa removes 16% of the errors, but unevenly: about a quarter of the errors on
 negation, contrast and multi-opinion sentences, nearly half of the implicit ones, and <i>none</i> of the neutral ones, which
@@ -294,7 +314,7 @@ over-reads opinions</b>: it attaches the sentiment of the sentence to aspects th
 <tr><td>False positive (no gold term)</td><td class="n">41 (24%)</td><td class="n">71 (34%)</td><td class="n">26 (17%)</td><td class="n">41 (25%)</td></tr>
 <tr><td><b>Total</b></td><td class="n">173</td><td class="n">212</td><td class="n">151</td><td class="n">162</td></tr>
 </table>
-<div class="cap">Table 5. Extraction errors of the BIO tagger. Errors involve unseen terms in 49–65% of cases and multi-word terms in 27–36%.</div>
+<div class="cap">Table 6. Extraction errors of the BIO tagger. Errors involve unseen terms in 49–65% of cases and multi-word terms in 27–36%.</div>
 <p>In extraction, the larger encoder removes mostly false positives (−40%) and some false negatives; boundary errors stay at
 about 75 per domain and become the largest category. It is the same pattern as for the neutral class: what remains is the
 ambiguous part of the annotation.</p>
@@ -353,7 +373,7 @@ models trained on 2014 product language may be biased against newer products and
 (p &lt; 0.001); RoBERTa-base adds 1–5 points over ELECTRA-small, and a prompted 1.5B LLM matches it only on laptop polarity.
 <b>RQ2:</b> knowing the aspect is decisive in multi-opinion sentences (+18.6 points) and irrelevant elsewhere; with a large
 encoder, pooling the aspect's own vectors is the best encoding. <b>RQ3:</b> one shared encoder reaches the best end-to-end F1
-(65.5 and 74.2) and the best polarity on gold aspects (80.5), provided its loss weight is tuned. <b>RQ4:</b> a larger encoder
+(68.6 and 76.6 once λ and the number of epochs are tuned on dev) and the best polarity on gold aspects (80.5). <b>RQ4:</b> a larger encoder
 fixes scope errors but not the neutral boundary, which is the main remaining failure; a CRF and templated negations do not
 help. Future work: opinion-term extraction to separate mentions from evaluations, tuning λ and training the joint model
 longer, review-adapted encoders, evaluation on MAMS, and calibration.</p>

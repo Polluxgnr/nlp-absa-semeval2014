@@ -139,12 +139,16 @@ shots:
   - id: tuning
     section: "5. Résultats"
     speaker: Pollux
-    seconds: 30
     assets: [slides/slide_11.png]
+    seconds: 45
     say: >
-      On a réglé les hyperparamètres sur la validation uniquement : learning rate, type de pooling, poids lambda
-      du modèle joint et nombre d'époques. Le détail est dans le rapport : la configuration choisie sur la
-      validation, et son score de test, lu une seule fois.
+      Ensuite, on a réglé les hyperparamètres, sur la validation uniquement : trente entraînements. Ça paie là où
+      la recette de départ était mal adaptée : le modèle joint voulait plus d'époques et plus de poids sur
+      l'étiquetage, et passe de 65,5 à 68,6 sur la tâche complète. Mais regardez la polarité sur les ordinateurs :
+      la configuration qui gagne sur la validation fait moins bien sur le test, 75,2 au lieu de 76,3, alors que
+      d'autres points de la grille montent à 79,3. Avec 225 aspects de validation, on ne peut pas départager deux
+      réglages à un point d'écart. Choisir sur le test aurait affiché 79,3. On rapporte 75,2, parce que c'est le
+      chiffre honnête.
 
   - id: ablations
     section: "6. Ce qui compte vraiment"

@@ -42,7 +42,10 @@ p < 0.001 (paired bootstrap over sentences). Full tables: [`results/tables_rober
 | Implicit categories, restaurants (detection F1) | – | 88.9 | **92.1** |
 | Prompted LLM, Qwen2.5-1.5B, no training, opinion (0-shot → 3-shot) | 61.8 / 62.6 → 76.5 / 70.4 | | |
 
-<!-- TUNING-RESULTS -->
+**After tuning on dev** (RoBERTa-base, 30 runs, [`results/tuning_roberta-base.md`](results/tuning_roberta-base.md)):
+extraction **87.1 / 90.8**, opinion 75.2 / **81.1**, end to end **68.6 / 76.6**. On laptop opinion the dev winner is
+worse on test than the recipe (75.2 vs 76.3): with 225 dev aspects, settings one point apart cannot be ranked, and we
+report the dev-selected number rather than the best test score (79.3).
 
 What we learned, in seven lines:
 

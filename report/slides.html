@@ -211,9 +211,20 @@ img.fig { width: 100%; }
 
 <!-- 11 -->
 <section id="scale-slide">
-  <h2>Tuning and scale</h2>
-  <p>Results of the dev-set tuning and of RoBERTa-large are in <code>results/tuning_roberta-base.md</code> and <code>results/tables_roberta-large.md</code>.</p>
-  <div class="foot"><span>10 · Tuning</span><span>scripts/tune.py</span></div>
+  <h2>Tuning on dev only (RoBERTa-base, 30 runs)</h2>
+  <table style="font-size:21px">
+    <tr><th>laptops / restaurants</th><th>chosen on dev</th><th class="n">recipe</th><th class="n">tuned</th></tr>
+    <tr><td>Find aspects (F1)</td><td>lr 3e-5</td><td class="n">84.2 / 90.2</td><td class="n"><b>87.1 / 90.8</b></td></tr>
+    <tr><td>Opinion, laptops (macro-F1)</td><td>span pooling</td><td class="n">76.3</td><td class="n">75.2</td></tr>
+    <tr><td>Opinion, restaurants</td><td>span pooling</td><td class="n">78.4</td><td class="n"><b>81.1</b></td></tr>
+    <tr class="hl"><td>Both together (F1)</td><td>λ 0.7, 8 epochs</td><td class="n">65.5 / 74.2</td><td class="n">68.6 / 76.6</td></tr>
+  </table>
+  <ul style="margin-top:22px">
+    <li>Helps where the recipe was off: the joint model needed more epochs and more weight on tagging.</li>
+    <li>Laptop opinion: the dev winner is <b>worse</b> on test, while the grid spans 74.1–79.3 on test.</li>
+  </ul>
+  <div class="take">225 dev aspects can't rank settings one point apart. Picking on test would show 79.3: we report 75.2.</div>
+  <div class="foot"><span>10 · Tuning</span><span>scripts/tune.py · results/tuning_roberta-base.md</span></div>
 </section>
 
 <!-- 12 -->
