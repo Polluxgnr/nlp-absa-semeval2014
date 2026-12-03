@@ -8,6 +8,7 @@ Grids are small on purpose: the test sets are small (one or two points is noise,
 search would mostly fit the dev set. We tune the knobs our ablations showed to matter.
 
 Run:  python -m scripts.tune --profile colab        (about 30 minutes on an A100)
+      python -m scripts.tune --profile local        (ELECTRA-small on CPU, a few hours)
 Output: results/tuning_<tag>.json and a Markdown table in results/tuning_<tag>.md
 """
 
@@ -23,14 +24,26 @@ from scripts.run_experiments import PROFILES
 from src.training import load_config, main
 
 # task -> grid of {key: [values]}; every combination is trained for each domain.
+# Learning rates are given as multiples of the profile's recipe LR, so one grid serves every encoder
+# (1e-4 for ELECTRA-small, 2e-5 for RoBERTa-base).
 GRIDS: dict[str, dict[str, list]] = {
-    # learning rate around the RoBERTa recipe, and the pooling that won the ablation at this scale
-    "atsc": {"lr": [1.0e-5, 2.0e-5, 3.0e-5], "pooling": ["cls", "span"]},
+    # learning rate around the recipe, and the pooling that won the RoBERTa ablation
+    "atsc": {"lr_x": [0.5, 1.0, 1.5], "pooling": ["cls", "span"]},
     # taggers usually like a slightly higher learning rate
-    "ate": {"lr": [2.0e-5, 3.0e-5, 5.0e-5]},
+    "ate": {"lr_x": [1.0, 1.5, 2.5]},
     # the loss weight was encoder-dependent in the ablation, and the joint curves were still rising at epoch 5
     "joint": {"tag_loss_weight": [0.3, 0.5, 0.7], "epochs": [5, 8]},
 }
+# On CPU the 8-epoch joint runs cost hours: the local profile only tunes λ.
+CPU_JOINT_GRID = {"tag_loss_weight": [0.3, 0.5, 0.7]}
+
+
+def resolve(point: dict, prof: dict) -> dict:
+    """Turn a grid point into config overrides (``lr_x`` becomes an absolute learning rate)."""
+    out = {k: v for k, v in point.items() if k != "lr_x"}
+    if "lr_x" in point:
+        out["lr"] = float(f"{prof['lr'] * point['lr_x']:.2e}")
+    return out
 
 
 def grid_points(grid: dict[str, list]) -> list[dict]:
@@ -55,7 +68,8 @@ def tune(profile: str, tasks: list[str], domains: list[str]) -> dict:
     report: dict = {"profile": profile, "tag": prof["tag"], "selection": "best dev score", "results": {}}
     for task, domain in itertools.product(tasks, domains):
         rows = []
-        for point in grid_points(GRIDS[task]):
+        grid = CPU_JOINT_GRID if (task == "joint" and profile == "local") else GRIDS[task]
+        for point in (resolve(p, prof) for p in grid_points(grid)):
             run_name = f"tune/{prof['tag']}/{point_name(task, domain, point)}"
             path = Path("results/runs") / run_name / "metrics.json"
             if not path.exists():

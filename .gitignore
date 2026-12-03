@@ -8,3 +8,4 @@ results/runs/**/model.pt
 results/cache/
 .impeccable/
 report/report.pdf
+video/
