@@ -18,7 +18,7 @@ Every item of the brief ([`ASSIGNMENT.md`](ASSIGNMENT.md)), with the file that a
 
 | Brief | Where |
 |---|---|
-| Repository with the required README sections | `README.md` (Overview → References, plus results and design choices) |
+| Repository with the required README sections | `README.md`: the brief's sections in its order (Overview, Installation, Dataset, Model Architecture with hyperparameter tuning, Training with `python train.py --config`, Evaluation with metrics and analysis, Demo, Docker, Project Structure, Future Work, References), then team notes |
 | Required folder structure | all paths present: `data/{raw,processed,scripts}`, `models/{baseline,advanced,utils}.py`, `src/{preprocessing,training,evaluation,inference}.py`, `notebooks/{exploration,analysis}.ipynb`, `configs/config.yaml`, `tests/test_model.py`, `app.py`, `Dockerfile`, `requirements.txt`, `report.pdf` |
 | Demo: text box / file upload | `app.py`, tabs 1 and 2 (.txt / .csv upload) |
 | Demo: real-time prediction, visualisation | highlighted aspects, confidence bars, occlusion word importance |
@@ -31,7 +31,7 @@ Every item of the brief ([`ASSIGNMENT.md`](ASSIGNMENT.md)), with the file that a
 | Docstrings, comments, type hints | every module; comments explain *why* |
 | Tests | `tests/test_model.py`, run by CI (`.github/workflows/tests.yml`) |
 | Docker | `Dockerfile` (CPU PyTorch, health check) |
-| Video 10–15 min (to record and email) | slides `report/slides.pdf`, two-speaker script with screen cues `report/VIDEO_SCRIPT.md` |
+| Video 10–15 min (to record and email) | 13.5-min silent cut with animated scenes and demo clips (`make video`), two-speaker script `report/video_script.pdf` / `report/VIDEO_SCRIPT.md`, slides `report/slides.pdf` |
 | Hyperparameter tuning | dev-set grid `scripts/tune.py`, results `results/tuning_roberta-base.md` |
 
 ## Prohibited practices, and how we respect them

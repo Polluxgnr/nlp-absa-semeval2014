@@ -19,6 +19,7 @@ ignore = ["B905", "E501", "E702", "SIM108", "D104", "D105", "D107"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D1"]
 "report/build_report.py" = ["D103"]
+"scripts/scenes.py" = ["D103"]  # one function per scene; the scene title says what it shows
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

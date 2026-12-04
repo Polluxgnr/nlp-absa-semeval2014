@@ -12,7 +12,7 @@ shots:
     section: "1. Le problème"
     speaker: Pollux
     seconds: 20
-    assets: [slides/slide_01.png]
+    assets: [scene:intro@20]
     say: >
       Bonjour, je suis Pollux, et avec Saty on vous présente notre projet : l'analyse de sentiment par aspect,
       sur des avis d'ordinateurs portables et de restaurants.
@@ -21,8 +21,8 @@ shots:
     section: "1. Le problème"
     speaker: Pollux
     seconds: 60
-    assets: [demo/demo_01_one_review.mp4@45, slides/slide_02.png@15]
-    show: "Le clip de la démo, puis la diapositive 2 pour les cas difficiles."
+    assets: [demo/demo_01_one_review.mp4@40, scene:hard_cases@20]
+    show: "Le clip de la démo, puis l'animation des cas difficiles."
     say: >
       Prenez cet avis : « la batterie est géniale, mais l'écran est trop sombre et le support n'a jamais
       répondu ». Positif ou négatif ? Les deux. Une seule note par avis efface justement ce qui intéresse une
@@ -36,7 +36,7 @@ shots:
     section: "2. Les données et la mesure"
     speaker: Saty
     seconds: 55
-    assets: [slides/slide_03.png, figures/classes.png]
+    assets: [scene:data@55]
     say: >
       On a pris le benchmark de référence, SemEval 2014 tâche 4 : environ 3 000 phrases d'entraînement par domaine,
       chaque aspect annoté avec sa position exacte et sa polarité. On aurait pu prendre SemEval 2015 ou 2016, mais
@@ -51,7 +51,7 @@ shots:
     section: "3. Comment on a construit le système"
     speaker: Pollux
     seconds: 40
-    assets: [slides/slide_04.png]
+    assets: [scene:plan@40]
     say: >
       Notre démarche : partir simple, mesurer, puis ajouter de la complexité seulement si elle paie. D'abord des
       baselines : une liste des aspects vus à l'entraînement, une régression logistique sur les mots voisins,
@@ -64,7 +64,7 @@ shots:
     section: "3. Comment on a construit le système"
     speaker: Pollux
     seconds: 35
-    assets: [code/code_01_encode_tagging.png]
+    assets: [scene:bio@22, image:code/code_01_encode_tagging.png@13]
     say: >
       Pour trouver les aspects, on étiquette chaque morceau de mot : début d'aspect, intérieur, ou rien. C'est le
       schéma B-I-O. Le piège, c'est que le tokenizer découpe les mots : « touchpad » devient « touch » et « pad ».
@@ -76,7 +76,7 @@ shots:
     section: "3. Comment on a construit le système"
     speaker: Pollux
     seconds: 40
-    assets: [code/code_03_JointABSA.png, code/code_02_span_pool.png]
+    assets: [scene:joint@26, image:code/code_03_JointABSA.png@14]
     say: >
       Le modèle joint : un encodeur, deux têtes. La première prédit les étiquettes B-I-O. La seconde fait la
       moyenne des vecteurs de chaque aspect et prédit sa polarité. La perte est un mélange pondéré des deux, avec
@@ -89,7 +89,7 @@ shots:
     section: "4. Entraîner et mesurer proprement"
     speaker: Saty
     seconds: 45
-    assets: [code/code_05__fit.png, slides/slide_05.png]
+    assets: [scene:training@45]
     say: >
       L'entraînement suit la recette classique du fine-tuning : AdamW, un learning rate faible pour l'encodeur
       déjà pré-entraîné, dix fois plus fort pour les têtes qui partent de zéro, un warm-up au début. On garde
@@ -103,7 +103,7 @@ shots:
     section: "4. Entraîner et mesurer proprement"
     speaker: Saty
     seconds: 40
-    assets: [code/code_06_macro_f1_stat.png, code/code_07_paired_bootstrap.png]
+    assets: [scene:bootstrap@28, image:code/code_07_paired_bootstrap.png@12]
     say: >
       Une différence de score ne suffit pas, il faut savoir si elle est réelle. On calcule des intervalles de
       confiance par bootstrap : on retire au hasard des phrases du test mille fois et on recalcule le score. On
@@ -116,7 +116,7 @@ shots:
     section: "5. Résultats"
     speaker: Saty
     seconds: 50
-    assets: [slides/slide_06.png, figures/main_results.png]
+    assets: [scene:results@36, scene:gh_results@14]
     say: >
       Les résultats sur le test, avec RoBERTa. Trouver les aspects : de 58 à 84 de F1 sur les ordinateurs, de 73
       à 90 sur les restaurants. L'opinion sur chaque aspect : de 60 à 76, et de 64 à 78. La tâche complète, aspect
@@ -128,7 +128,7 @@ shots:
     section: "5. Résultats"
     speaker: Saty
     seconds: 35
-    assets: [slides/slide_07.png]
+    assets: [scene:llm@35]
     say: >
       On s'est demandé si un LLM suffisait. Qwen, 1,5 milliard de paramètres, sans entraînement : 62 sans exemple.
       Avec trois exemples dans le prompt, 76,5 sur les ordinateurs, autant que RoBERTa, mais 8 points de moins sur
@@ -139,7 +139,7 @@ shots:
   - id: tuning
     section: "5. Résultats"
     speaker: Pollux
-    assets: [slides/slide_11.png]
+    assets: [scene:tuning@32, scene:gh_tuning@13]
     seconds: 45
     say: >
       Ensuite, on a réglé les hyperparamètres, sur la validation uniquement : trente entraînements. Ça paie là où
@@ -154,7 +154,7 @@ shots:
     section: "6. Ce qui compte vraiment"
     speaker: Pollux
     seconds: 65
-    assets: [slides/slide_08.png, figures/ablations.png]
+    assets: [scene:ablation@50, image:figures/ablations.png@15]
     say: >
       Les ablations : on change un seul élément et on mesure ce que ça coûte. Le plus fort : si on gèle
       l'encodeur, on perd 26 points avec le petit modèle et 50 avec RoBERTa. Le gain vient du fine-tuning.
@@ -169,7 +169,7 @@ shots:
     section: "7. Où le modèle se trompe"
     speaker: Saty
     seconds: 65
-    assets: [slides/slide_09.png, figures/errors.png, figures/confusion.png]
+    assets: [scene:errors@50, image:figures/confusion.png@15]
     say: >
       On a classé toutes les erreurs du test, pour les deux modèles : négation, contraste, comparaison, plusieurs
       opinions, neutre. Puis on les a lues. Le modèle plus gros corrige environ un quart des erreurs de négation
@@ -183,7 +183,7 @@ shots:
     section: "7. Où le modèle se trompe"
     speaker: Saty
     seconds: 50
-    assets: [slides/slide_10.png, code/code_04_CRF_decode.png, code/code_08_negate_example.png]
+    assets: [scene:fixes@36, image:code/code_04_CRF_decode.png@14]
     say: >
       De cette analyse, on a tiré deux corrections, et honnêtement, aucune n'a marché. Une couche CRF, qu'on a codée
       nous-mêmes, pour les frontières : entre moins 0,1 et plus 1,2 point, jamais significatif. Le modèle ne
@@ -193,7 +193,7 @@ shots:
       négatif. On le garde dans le rapport, parce qu'un échec bien expliqué dit où chercher ensuite.
 
   - id: demo
-    section: "8. La démo"
+    section: "8. La démo et l'ingénierie"
     speaker: Pollux
     seconds: 82
     assets: [demo/demo_02_why_this_polarity.mp4@22, demo/demo_03_restaurants_implicit.mp4@22, demo/demo_04_dashboard.mp4@30, demo/demo_05_empty_input.mp4@8]
@@ -207,11 +207,22 @@ shots:
       des aspects les plus cités, exportable en CSV. Et une entrée vide donne un message clair, pas une erreur.
       Le tout tourne dans Docker, construit et testé automatiquement à chaque modification du code.
 
+  - id: engineering
+    section: "8. La démo et l'ingénierie"
+    speaker: Pollux
+    seconds: 30
+    assets: [scene:engineering@30]
+    say: >
+      Côté ingénierie : chaque expérience est un fichier de configuration, et chaque chiffre du rapport est
+      régénéré par un script, jamais tapé à la main. Il y a 28 tests unitaires, les docstrings sont vérifiées
+      automatiquement, et à chaque push, GitHub construit l'image Docker et vérifie que la démo répond. Les
+      prédictions de chaque expérience sont dans le dépôt : on peut tout revérifier.
+
   - id: conclusion
     section: "9. Conclusion"
     speaker: Saty
     seconds: 40
-    assets: [slides/slide_13.png]
+    assets: [scene:conclusion@40]
     say: >
       Ce qu'on retient. Le fine-tuning d'un encodeur pré-entraîné est l'étape décisive ; les détails
       d'architecture bougent les scores d'un à trois points. Savoir quel aspect juger compte exactement là où
@@ -223,7 +234,7 @@ shots:
     section: "9. Conclusion"
     speaker: Pollux
     seconds: 15
-    assets: [slides/slide_13.png]
+    assets: [scene:outro@15]
     say: >
       Tout le projet se relance depuis le dépôt : code, données, résultats, rapport et démo. Merci.
 

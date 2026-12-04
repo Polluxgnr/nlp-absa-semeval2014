@@ -43,16 +43,17 @@ def render_script(plan: dict) -> str:
           "Écrit comme on parle. Ne le lisez pas mot à mot : lisez-le deux ou trois fois, puis dites-le avec vos mots.",
           "Chacun doit pouvoir expliquer chaque phrase, y compris celles de l'autre : le prof peut poser des questions.",
           "",
-          "- 🎤 qui parle · ⏱️ quand · 🖼️ ce qu'on voit (fichiers du dossier `video/`)",
+          "- 🎤 qui parle · ⏱️ quand · 🖼️ ce qu'on voit à l'écran (le plan est déjà monté dans `video/shots/`)",
+          "- Version imprimable avec une image par plan et de la place pour vos notes : `report/video_script.pdf`.",
           "- La page `video/index.html` montre les mêmes plans avec les images et les clips, dans l'ordre du montage.",
           "", "## Plans", ""]
     section = None
-    for s in shots:
+    for i, s in enumerate(shots, start=1):
         if s["section"] != section:
             section = s["section"]
             md += [f"### {section}", ""]
-        md.append(f"**⏱️ {s['start']} → {s['end']} · 🎤 {s['speaker']}** · 🖼️ "
-                  + ", ".join(f"`{a.replace('@', ' · ')} s`" if "@" in a else f"`{a}`" for a in s["assets"]))
+        md.append(f"**⏱️ {s['start']} → {s['end']} · 🎤 {s['speaker']}** · plan `shots/{i:02d}_{s['id']}.mp4`")
+        md += [f"- 🖼️ {part_label(x)}" for x in s["assets"]]
         if s.get("show"):
             md.append(f"_{s['show']}_")
         md += ["", "> " + s["say"].strip(), ""]
@@ -61,8 +62,39 @@ def render_script(plan: dict) -> str:
     return "\n".join(md) + "\n"
 
 
+# What each scene shows, in plain words (used on the editing page and in the printable script).
+SCENE_TEXT = {
+    "intro": "titre animé, noms, mots-clés", "hard_cases": "4 cartes : aspects jamais vus, négation, plusieurs opinions, aspect implicite",
+    "data": "chiffres des données, découpage train / dev / test, accuracy 65 % contre macro-F1 26",
+    "plan": "les 3 étapes (baselines → encodeurs fine-tunés → modèle joint) et les options écartées, barrées",
+    "bio": "une phrase étiquetée B-I-O mot par mot, découpage « touch | pad » et positions en caractères",
+    "joint": "schéma animé : texte → encodeur → deux têtes, formule de la perte, or (entraînement) / prédit (test)",
+    "training": "config YAML (une ablation = une ligne), courbe du learning rate, courbe dev avec la meilleure époque",
+    "bootstrap": "48 phrases tirées au hasard, histogramme des scores qui se remplit, intervalle de confiance",
+    "results": "barres qui poussent : baseline, ELECTRA, RoBERTa, RoBERTa réglé", "gh_results": "le tableau de résultats sur GitHub, ligne RoBERTa encadrée",
+    "llm": "barres LLM 0 et 3 exemples contre RoBERTa, et ses limites", "tuning": "nuage dev / test des 6 réglages, le choix dev et le meilleur test",
+    "gh_tuning": "la grille de réglage sur GitHub, ligne choisie encadrée",
+    "ablation": "encodeur gelé −26 / −50, puis −1,3 en moyenne qui se sépare en phrases à 1 opinion et +18,6 sur les phrases mélangées",
+    "errors": "barres d'erreurs ELECTRA puis RoBERTa par catégorie, et 4 exemples", "fixes": "CRF et augmentation par négation, résultats",
+    "engineering": "le dépôt GitHub et la CI verte (tests + Docker)", "conclusion": "les 4 leçons, une par une", "outro": "merci, lien du dépôt",
+}
+
+
+def part_label(entry: str) -> str:
+    """Human-readable description of one part of a shot."""
+    name, _, secs = entry.partition("@")
+    kind, _, rest = name.partition(":")
+    if kind == "scene":
+        return f"animation · {SCENE_TEXT.get(rest, rest)} ({secs} s)"
+    if kind == "image":
+        return f"image · {rest} ({secs} s)"
+    return f"clip de la démo · {name.split('/')[-1]} ({secs} s)"
+
+
 def asset_html(entry: str) -> str:
     """Thumbnail for an image, a player for a clip, a placeholder if the file is not built yet."""
+    if entry.split("@")[0].startswith(("scene:", "image:")):
+        return ""
     path, _, secs = entry.partition("@")
     exists = (PAGE.parent / path).exists()
     if not exists:
@@ -81,10 +113,15 @@ def render_page(plan: dict) -> str:
     cards = []
     for i, s in enumerate(shots, start=1):
         show = f'<p class="show">{html.escape(s["show"])}</p>' if s.get("show") else ""
+        shot_file = PAGE.parent / "shots" / f"{i:02d}_{s['id']}.mp4"
+        preview = (f'<figure><video src="shots/{shot_file.name}" controls preload="metadata"></video>'
+                   f'<figcaption>shots/{shot_file.name}</figcaption></figure>' if shot_file.exists()
+                   else '<div class="missing">plan pas encore rendu<br><small>python -m scripts.rough_cut</small></div>')
+        parts = "".join(f"<li>{html.escape(part_label(a))}</li>" for a in s["assets"])
         cards.append(f"""<article class="shot {s['speaker'].split(',')[0].split()[0].lower()}">
   <header><span class="num">{i:02d}</span><span class="tc">{s['start']} → {s['end']}</span>
   <span class="who">{html.escape(s['speaker'])}</span><span class="sec">{html.escape(s['section'])}</span></header>
-  <div class="assets">{''.join(asset_html(a) for a in s['assets'])}</div>{show}
+  <div class="assets">{preview}<ul class="parts">{parts}</ul></div>{show}
   <blockquote>{html.escape(s['say'].strip())}</blockquote></article>""")
     links = [("Rapport (PDF)", "../report.pdf"), ("Diapositives (PDF)", "../report/slides.pdf"),
              ("Script (Markdown)", "../report/VIDEO_SCRIPT.md"), ("Démo locale", "http://localhost:8501"),
@@ -117,7 +154,7 @@ ol.steps li {{ margin-bottom:6px; }}
 .who {{ font-size:13px; border-radius:20px; padding:2px 10px; background:var(--blue); color:#fff; }}
 .saty .who {{ background:var(--saty); }} .sec {{ color:var(--muted); font-size:14px; }}
 .assets {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:10px; }}
-figure {{ margin:0; }} img, video {{ width:100%; border-radius:6px; border:1px solid var(--line); display:block; }}
+figure {{ margin:0; }} .parts {{ margin:0; padding-left:18px; font-size:14px; color:var(--muted); }} img, video {{ width:100%; border-radius:6px; border:1px solid var(--line); display:block; }}
 figcaption {{ font:12px Consolas,monospace; color:var(--muted); margin-top:3px; word-break:break-all; }}
 .missing {{ border:1px dashed var(--line); border-radius:6px; padding:20px; text-align:center; color:var(--muted); font:13px Consolas,monospace; }}
 blockquote {{ margin:12px 0 0; padding:10px 14px; background:var(--bg); border-radius:8px; }}
@@ -141,13 +178,74 @@ blockquote {{ margin:12px 0 0; padding:10px 14px; background:var(--bg); border-r
 """
 
 
+def poster(i: int, shot: dict) -> str:
+    """A frame from the middle of the rendered shot, as a data URI (empty if the shot is not rendered yet)."""
+    import base64
+    import subprocess
+
+    import imageio_ffmpeg
+
+    src = PAGE.parent / "shots" / f"{i:02d}_{shot['id']}.mp4"
+    if not src.exists():
+        return ""
+    out = PAGE.parent / "shots" / f"_poster_{i:02d}.jpg"
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-ss", str(shot["seconds"] * 0.6),
+                    "-i", str(src), "-frames:v", "1", "-vf", "scale=640:-1", str(out)], check=True)
+    uri = "data:image/jpeg;base64," + base64.b64encode(out.read_bytes()).decode()
+    out.unlink()
+    return uri
+
+
+def render_print(plan: dict) -> str:
+    """Printable script (A4): one block per shot with a frame of the shot, who speaks, and the text to say."""
+    shots = with_times(plan["shots"])
+    total = timecode(sum(s["seconds"] for s in shots))
+    blocks = []
+    for i, s in enumerate(shots, start=1):
+        img = poster(i, s)
+        pic = f'<img src="{img}">' if img else '<div class="noimg">plan à rendre</div>'
+        parts = "".join(f"<li>{html.escape(part_label(a))}</li>" for a in s["assets"])
+        who = "saty" if s["speaker"].startswith("Saty") else "pollux"
+        blocks.append(f"""<section class="blk"><div class="side">{pic}<ul>{parts}</ul></div><div class="main">
+<div class="hd"><b>{i:02d}</b> · {s['start']} → {s['end']} · <span class="{who}">{html.escape(s['speaker'])}</span> · {html.escape(s['section'])}</div>
+<p class="say">{html.escape(s['say'].strip())}</p><div class="notes">Notes :</div></div></section>""")
+    qa = "".join(f"<tr><td>{html.escape(q)}</td><td>{html.escape(a)}</td></tr>" for q, a in plan.get("questions", []))
+    return f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Script vidéo</title><style>
+@page {{ size: A4; margin: 14mm 13mm; }}
+body {{ font-family: 'Segoe UI', Arial, sans-serif; color:#111; font-size:11pt; }}
+h1 {{ font-size:20pt; margin:0 0 4pt; }} .sub {{ color:#555; margin-bottom:10pt; }}
+.blk {{ display:flex; gap:12pt; border-top:1px solid #ccc; padding:9pt 0; page-break-inside:avoid; }}
+.side {{ width:62mm; flex:none; }} .side img {{ width:100%; border-radius:4pt; border:1px solid #ddd; }}
+.side ul {{ margin:4pt 0 0; padding-left:12pt; font-size:8pt; color:#555; }}
+.noimg {{ height:34mm; border:1px dashed #bbb; display:flex; align-items:center; justify-content:center; color:#888; }}
+.hd {{ font-size:9.5pt; color:#444; margin-bottom:4pt; }} .pollux {{ color:#1f5fbf; font-weight:700; }} .saty {{ color:#7a3fb0; font-weight:700; }}
+.say {{ font-size:12pt; line-height:1.55; margin:0; }} .notes {{ margin-top:6pt; height:14mm; border:1px dashed #ccc; border-radius:4pt;
+  color:#999; font-size:8pt; padding:2pt 5pt; }}
+table {{ border-collapse:collapse; font-size:9pt; width:100%; }} td {{ border-top:1px solid #ddd; padding:4pt; vertical-align:top; }}
+td:first-child {{ width:38%; font-weight:600; }} h2 {{ font-size:14pt; margin:14pt 0 6pt; page-break-before:always; }}
+</style></head><body>
+<h1>{html.escape(plan['title'])} · script de la vidéo</h1>
+<div class="sub">{len(shots)} plans · {total} · <span class="pollux">Pollux</span> et <span class="saty">Saty</span> alternent ·
+lisez le texte deux ou trois fois puis dites-le avec vos mots · une image par plan, tirée de video/shots/</div>
+{''.join(blocks)}<h2>Questions possibles après la vidéo</h2><table>{qa}</table></body></html>"""
+
+
 def main() -> None:
-    """Write both outputs."""
+    """Write the script (Markdown), the editing page, and the printable script (HTML + PDF)."""
     plan = yaml.safe_load(PLAN.read_text(encoding="utf-8"))
     SCRIPT.write_text(render_script(plan), encoding="utf-8")
     PAGE.parent.mkdir(exist_ok=True)
     PAGE.write_text(render_page(plan), encoding="utf-8")
-    print(f"wrote {SCRIPT} and {PAGE}")
+    printable = Path("report/video_script.html")
+    printable.write_text(render_print(plan), encoding="utf-8")
+    import subprocess
+
+    from report.build_report import chrome
+
+    subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                    f"--print-to-pdf={Path('report/video_script.pdf').resolve()}", printable.resolve().as_uri()],
+                   check=True, capture_output=True, timeout=180)
+    print(f"wrote {SCRIPT}, {PAGE} and report/video_script.pdf")
 
 
 if __name__ == "__main__":

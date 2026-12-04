@@ -1,9 +1,9 @@
 """Assemble a silent rough cut of the video from report/video_plan.yaml and the assets in video/.
 
-Each shot becomes one MP4 (video/shots/NN_<id>.mp4) at its target length:
-  * an image is held, with a slow 4% zoom so the screen never looks frozen;
-  * a demo clip is sped up (at most 2×) to fit its share of the shot, and its last frame held if it is shorter;
-  * a shot with several assets splits its time between them.
+Each shot becomes one MP4 (video/shots/NN_<id>.mp4) at its target length. A shot is a list of parts:
+  * ``scene:<name>@s``  an animated explanation from scripts/scenes.py, rendered frame by frame (smooth);
+  * ``image:<path>@s``  a code card or figure on the scene background, with a slow drift;
+  * ``demo/<clip>.mp4@s`` a recorded demo clip, sped up (at most 2×) to fit, last frame held if shorter.
 All shots are then joined into video/rough_cut.mp4. Import the shot files into CapCut in order, record the voice-over
 shot by shot, and stretch or trim each shot to the voice.
 
@@ -17,6 +17,9 @@ import sys
 from pathlib import Path
 
 import yaml
+
+from scripts.scenes import SCENES, render_html
+from scripts.scenes import still as still_scene
 
 VIDEO = Path("video")
 SHOTS = VIDEO / "shots"
@@ -40,15 +43,6 @@ def duration(path: Path) -> float:
     return int(h) * 3600 + int(m) * 60 + float(s)
 
 
-def still(img: Path, seconds: float, out: Path) -> None:
-    """Hold an image for ``seconds`` with a slow zoom (Ken Burns), letterboxed to 1920×1080."""
-    frames = max(1, round(seconds * FPS))
-    vf = (f"scale={W * 2}:{H * 2}:force_original_aspect_ratio=decrease,pad={W * 2}:{H * 2}:(ow-iw)/2:(oh-ih)/2:white,"
-          f"zoompan=z='min(1+0.04*on/{frames},1.04)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={W}x{H}:fps={FPS}")
-    ffmpeg("-loop", "1", "-i", str(img), "-vf", vf, "-frames:v", str(frames), "-c:v", "libx264", "-pix_fmt", "yuv420p",
-           "-r", str(FPS), str(out))
-
-
 def clip(src: Path, seconds: float, out: Path) -> None:
     """Fit a clip into ``seconds``: speed up (≤ 2×), then freeze the last frame or cut the end."""
     speed = min(MAX_SPEED, max(1.0, duration(src) / seconds))
@@ -56,7 +50,7 @@ def clip(src: Path, seconds: float, out: Path) -> None:
     ffmpeg("-i", str(src), "-vf", vf, "-t", f"{seconds:.2f}", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out))
 
 
-def build_shot(i: int, shot: dict) -> Path:
+def build_shot(i: int, shot: dict, browser) -> Path:
     """One MP4 for one shot of the plan."""
     parts = []
     # "path@12" gives an asset its own length; the others share what is left of the shot.
@@ -65,11 +59,17 @@ def build_shot(i: int, shot: dict) -> Path:
     rest = max(1.0, shot["seconds"] - sum(fixed.values()))
     for k, asset in enumerate(shot["assets"]):
         share = fixed.get(asset, rest / max(1, len(free)))
-        src = VIDEO / asset.split("@")[0]
+        name = asset.split("@")[0]
         part = SHOTS / f"_part_{i:02d}_{k}.mp4"
-        if not src.exists():
-            raise SystemExit(f"missing asset {src}: run python -m scripts.make_video_assets first")
-        (clip if src.suffix == ".mp4" else still)(src, share, part)
+        if name.startswith("scene:"):  # animated explanation, rendered frame by frame
+            render_html(browser, SCENES[name[6:]](), share, part)
+        elif name.startswith("image:"):  # a code card or a figure, with the scene background and drift
+            render_html(browser, still_scene(name[6:]), share, part)
+        else:  # a recorded demo clip
+            src = VIDEO / name
+            if not src.exists():
+                raise SystemExit(f"missing asset {src}: run python -m scripts.make_video_assets first")
+            clip(src, share, part)
         parts.append(part)
     out = SHOTS / f"{i:02d}_{shot['id']}.mp4"
     join(parts, out)
@@ -86,18 +86,33 @@ def join(parts: list[Path], out: Path) -> None:
     lst.unlink()
 
 
-def main() -> None:
-    """Build every shot, then the full rough cut."""
+def main(only: list[str] | None = None) -> None:
+    """Build every shot (or only the given shot ids, keeping the others), then the full rough cut."""
+    from playwright.sync_api import sync_playwright
+
     plan = yaml.safe_load(Path("report/video_plan.yaml").read_text(encoding="utf-8"))
     SHOTS.mkdir(parents=True, exist_ok=True)
+    if not only:
+        for old in SHOTS.glob("*.mp4"):
+            old.unlink()
     shots = []
-    for i, shot in enumerate(plan["shots"], start=1):
-        shots.append(build_shot(i, shot))
-        print(f"  shot {i:02d} {shot['id']} ({shot['seconds']} s)")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for i, shot in enumerate(plan["shots"], start=1):
+            if only and shot["id"] not in only:
+                shots.append(SHOTS / f"{i:02d}_{shot['id']}.mp4")
+                continue
+            shots.append(build_shot(i, shot, browser))
+            print(f"  shot {i:02d} {shot['id']} ({shot['seconds']} s)", flush=True)
+        browser.close()
     join(shots, VIDEO / "rough_cut.mp4")
     print(f"wrote {VIDEO / 'rough_cut.mp4'} ({duration(VIDEO / 'rough_cut.mp4') / 60:.1f} min)")
 
 
 if __name__ == "__main__":
+    import argparse
+
     sys.stdout.reconfigure(encoding="utf-8")
-    main()
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--only", nargs="*", help="shot ids to re-render (the others are reused)")
+    main(parser.parse_args().only)

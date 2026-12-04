@@ -20,17 +20,31 @@ fine-tuned transformers, a joint model, statistics, error analysis, a demo, a re
 | Video presentation, 10–15 min, emailed to the teacher | slides [`report/slides.pdf`](report/slides.pdf) · script [`report/VIDEO_SCRIPT.md`](report/VIDEO_SCRIPT.md) | **to record** (see [Video](#video)) |
 | Docker | [`Dockerfile`](Dockerfile), built and health-checked in CI | done |
 
-**Contents.** [Results in one table](#results-in-one-table) · [Start here (Saty)](#start-here-saty) ·
-[The brief, point by point](#the-brief-point-by-point) · [Installation](#installation) · [Dataset](#dataset) ·
-[How the system works](#how-the-system-works) · [Design choices](#design-choices) · [Training and tuning](#training-and-tuning) ·
-[Evaluation](#evaluation) · [Ablations](#ablations) · [Error analysis](#error-analysis) · [Demo](#demo) ·
-[Docker](#docker) · [Engineering practices](#engineering-practices) · [Project structure](#project-structure) ·
-[What we did not do](#what-we-did-not-do-and-what-could-come-next) · [Video](#video) · [Questions to expect](#questions-to-expect) ·
-[References](#references) · [Résumé en français](#résumé-en-français)
+**Contents.** [Overview](#overview) · [Installation](#installation) · [Dataset](#dataset) · [Model Architecture](#model-architecture) · [Training](#training) · [Evaluation](#evaluation) · [Demo](#demo) · [Docker](#docker) · [Project Structure](#project-structure) · [Future Work](#future-work) · [References](#references) · then for the team: [start here](#for-the-team-start-here) · [the brief, point by point](#the-brief-point-by-point) · [engineering practices](#engineering-practices) · [video](#video) · [questions to expect](#questions-to-expect) · [résumé en français](#résumé-en-français)
 
-## Results in one table
+## Overview
 
-Test sets of SemEval-2014, in %. Laptops / restaurants. Every fine-tuned score beats the best non-LLM baseline with
+Online reviews rarely carry one opinion. In *"the battery life is amazing but the screen is too dim"* the customer likes
+the battery and dislikes the screen; a single score per review ("mixed") throws away exactly what a product team needs.
+**Aspect-based sentiment analysis (ABSA)** answers two finer questions: which aspects does a review talk about, and what
+is the opinion on each one?
+
+We work on the standard benchmark, SemEval-2014 Task 4 (laptop and restaurant reviews), and cover the three
+sub-problems: **aspect term extraction** (tag the words that name an aspect), **aspect polarity** (positive / negative /
+neutral for a given aspect) and **end to end** (both at once). Implicit aspects (*"we waited an hour"* criticises the
+service without naming it) get their own category model, and the demo aggregates opinions over many reviews.
+
+Our approach goes from simple to complex and only keeps complexity that pays: lexicon, feature-based and prompted-LLM
+baselines first, then fine-tuned transformers (a BIO tagger, an aspect-aware sentence-pair classifier, and a **joint
+model** that solves both sub-tasks with one encoder), each trained with a small CPU encoder (ELECTRA-small) and a GPU one
+(RoBERTa-base). Hyperparameters are tuned on a development set only.
+
+Every result has a sentence-level bootstrap confidence interval and every comparison a paired significance test; ten
+ablations and three seeds test the design; every test error is categorised and read; and two fixes derived from the
+error analysis are tested and reported even though they failed.
+
+
+**Results.** Test sets of SemEval-2014, in %. Laptops / restaurants. Every fine-tuned score beats the best non-LLM baseline with
 p < 0.001 (paired bootstrap over sentences). Full tables: [`results/tables_roberta-base.md`](results/tables_roberta-base.md),
 [`results/tables.md`](results/tables.md) (ELECTRA-small).
 
@@ -60,57 +74,6 @@ What we learned, in seven lines:
    remaining failure is seeing an opinion where an aspect is only mentioned.
 6. **A 1.5B LLM with three examples ties RoBERTa on laptop polarity only**, is 12× larger and cannot extract aspects.
 7. **Two fixes we derived from the error analysis did not work, and we can say why** (CRF, negation templates).
-
-## Start here (Saty)
-
-A 30-minute tour that covers everything you need to present and answer questions.
-
-1. **Read the report** ([`report.pdf`](report.pdf), 10 pages). It is the reference for every number.
-2. **Run the demo**: `pip install -r requirements.txt`, then `streamlit run app.py`. Try the examples, the
-   "Why this polarity?" panel and the "Analyse many reviews" tab.
-3. **Open three files** to understand the code: [`models/advanced.py`](models/advanced.py) (the three models),
-   [`src/training.py`](src/training.py) (one training loop for every task), [`src/evaluation.py`](src/evaluation.py)
-   (metrics and the bootstrap). Every non-obvious line has a comment that says *why*.
-4. **Read [Design choices](#design-choices)** below: one line per decision, with the alternative and the evidence.
-5. **Read [Questions to expect](#questions-to-expect)** and the video script.
-
-How the work is organised: every experiment is a YAML configuration plus command-line overrides, run by
-[`scripts/run_experiments.py`](scripts/run_experiments.py) (CPU: ELECTRA-small) or the Colab notebook (GPU:
-RoBERTa). Each run writes its config, metrics and test predictions to `results/runs/<encoder>/<run>/`, and every
-table and figure is regenerated from those files by scripts, never typed by hand.
-
-## The brief, point by point
-
-What the brief asks for, what we did, and where to find it (full map: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)).
-
-**ABSA goals (option 7)**
-
-| Brief | What we did | Where |
-|---|---|---|
-| Extract aspect terms | BIO tagger on a fine-tuned encoder, optional CRF; two baselines | `models/advanced.py`, `models/crf.py`, `models/baseline.py` |
-| Sentiment per aspect | (sentence, aspect) pair classifier; four baselines including a prompted LLM | `models/advanced.py`, `scripts/llm_baseline.py` |
-| Implicit aspects | Category model: (sentence, category) → none / negative / neutral / positive | `acsa` task in `src/training.py` |
-| Aggregate across reviews + dashboard | "Analyse many reviews" tab: counts and polarity per aspect, CSV export | `src/inference.py::aggregate`, `app.py` |
-| Multiple aspects per sentence | Pair input vs aspect-blind ablation, analysed on mixed-opinion sentences | report § 4.3 |
-| Negation and modifier scope | Negation error category; negation augmentation experiment | report § 4.3, § 5 |
-| Joint / multi-task models | `JointABSA`: one encoder, two heads, λ-weighted loss | `models/advanced.py` |
-| Metrics: extraction F1, aspect-sentiment F1, end to end | All three, with confidence intervals | `src/evaluation.py` |
-
-**Grading criteria (100 points) and the evidence for each**
-
-| Criterion | Points | Evidence |
-|---|---|---|
-| Implementation | 30 | Modular code, typed and documented; CRF written from scratch; one config-driven training loop; 28 unit tests; pinned dependencies; every number reproducible with one command |
-| Experimentation | 20 | 5 baselines + LLM; 2 encoders; 10 ablations; 3 seeds; dev-set tuning; bootstrap CIs and paired tests |
-| Error analysis | 15 | Every test error of both encoders categorised (616 polarity, 698 extraction); quantitative tables; qualitative examples; what scale fixes and what it does not |
-| Technical report | 15 | All required sections, 17 references, 10 pages |
-| Demo and presentation | 10 | Streamlit demo with explanations and dashboard; slides and script for the video |
-| Documentation | 5 | This README, docstrings, comments explaining *why*, `docs/` |
-| Docker and deployment | 5 | Dockerfile with a health check, built and started in CI on every push |
-
-**Prohibited practices.** No model implementation is copied: the taggers, classifiers, joint model and CRF are written
-here on top of `transformers` encoders, which the brief allows. No commercial API is used: the LLM baseline runs an
-open model locally. Every paper and the dataset are cited.
 
 ## Installation
 
@@ -148,7 +111,7 @@ Preprocessing ([`src/preprocessing.py`](src/preprocessing.py)): offsets checked 
 gold spans turned into BIO tags and aligned to sub-tokens through the tokenizer's character offsets; `conflict`
 aspects kept for extraction, dropped from polarity (the usual setting); 10% of training sentences held out as dev.
 
-## How the system works
+## Model Architecture
 
 ```
 review ──► encoder (ELECTRA-small / RoBERTa) ──► B-I-O tag per sub-token ──► aspect spans ─┐
@@ -169,7 +132,8 @@ review ──► encoder (ELECTRA-small / RoBERTa) ──► B-I-O tag per sub-t
 | Implicit aspects | The pair classifier with a category name instead of an aspect, plus a "none" class | `acsa` task |
 | Negation augmentation (experiment) | "the screen is great" → "the screen is not great", labelled negative | `src/augmentation.py` |
 
-## Design choices
+
+### Design choices
 
 Each decision, the alternative, and why. The evidence column points to an experiment when there is one.
 
@@ -211,7 +175,27 @@ Each decision, the alternative, and why. The evidence column points to an experi
 | Clipping 1.0, dropout 0.1, batch 16, max length 128 | Common defaults; the longest sentence has 91 sub-tokens, nothing is cut. |
 | YAML config + command-line overrides, fixed seeds | Any number is reproduced by one command; an ablation differs from the main run by one key. |
 
-## Training and tuning
+
+### Hyperparameters tuning
+
+Each encoder starts from its published fine-tuning recipe (table above). We then tuned RoBERTa-base **on the development set only** with [`scripts/tune.py`](scripts/tune.py): learning rate (×0.5, ×1, ×1.5 of the recipe) and pooling for polarity, learning rate for extraction, λ ∈ {0.3, 0.5, 0.7} and 5 or 8 epochs for the joint model, 30 runs in total. The best dev configuration is selected and its test score read once:
+
+| Task (RoBERTa-base) | Selected on dev | Recipe | Tuned |
+|---|---|---|---|
+| Extraction F1, laptops / restaurants | lr 3e-5 | 84.2 / 90.2 | **87.1 / 90.8** |
+| Polarity macro-F1, laptops | span pooling, lr 3e-5 | 76.3 | 75.2 |
+| Polarity macro-F1, restaurants | span pooling, lr 2e-5 | 78.4 | **81.1** |
+| End-to-end F1, laptops / restaurants | λ = 0.7, 8 epochs | 65.5 / 74.2 | **68.6 / 76.6** |
+
+Tuning pays where the recipe was off (the joint model needed more epochs and more weight on tagging). On laptop polarity the dev winner is worse on test, while other grid points reach 79.3: with 225 dev aspects, settings one point apart cannot be ranked. We report the dev-selected number. Full grid: [`results/tuning_roberta-base.md`](results/tuning_roberta-base.md).
+
+## Training
+
+```bash
+python train.py --config configs/config.yaml                 # one run (default: polarity, laptops)
+python train.py --config configs/config.yaml --set task=joint domain=restaurants
+```
+
 
 ```bash
 make baselines                                            # all baselines, both domains
@@ -238,17 +222,29 @@ fits noise.
 
 ## Evaluation
 
-Extraction: exact-match span precision, recall, F1. Polarity: accuracy and macro-F1 on the gold aspects. End to end:
-a prediction counts only if span **and** polarity are right. Every score has a 95% bootstrap interval (1,000
-resamples of test sentences), and every comparison a paired bootstrap p-value.
+**Metrics, and why.**
+
+* **Span F1 (exact match)** for extraction: the SemEval protocol; "battery" for "battery life" is wrong for a user.
+* **Macro-F1** for polarity, with accuracy alongside: 53–65% of test aspects are positive, so a model that always says
+  "positive" gets 53–65% accuracy but only 23–26 macro-F1. Macro-F1 weights the three classes equally.
+* **End-to-end F1**: a prediction counts only if the span *and* the polarity are right, which is what a user experiences.
+* **Confidence intervals** by bootstrap over **sentences** (1,000 resamples): aspects of one sentence share context, so
+  resampling them one by one would make intervals too narrow.
+* **Paired bootstrap** to compare two systems on the same resampled sentences (Koehn, 2004), and 3 seeds to measure noise.
+
+**Analysis of the results.** Fine-tuned transformers beat every classical baseline by 14 to 27 points (p < 0.001). The
+biggest gain is extraction on laptops, where 43% of test aspects never appear in training, so a word list cannot work.
+Going from 14M to 125M parameters adds 1–5 points; the small model keeps 93–98% of the score on a CPU. A prompted 1.5B LLM
+ties RoBERTa on laptop polarity only and cannot extract aspects. The ablations and the error analysis below explain
+*where* the remaining points are lost.
 
 ```bash
-make tables     # results/tables.md (ELECTRA-small); add --tag roberta-base for the GPU tables
+make tables     # results/tables.md (ELECTRA-small) and results/tables_roberta-base.md
 make errors     # error analysis of the main runs
 make report     # figures + report.pdf + report/slides.pdf from results/
 ```
 
-## Ablations
+### Ablations
 
 Laptop polarity, macro-F1, one configuration key changed at a time (Δ vs the main model, p one-sided).
 
@@ -269,7 +265,8 @@ Laptop polarity, macro-F1, one configuration key changed at a time (Δ vs the ma
 Joint model: λ = 0.8 instead of 0.5 gives 61.8 vs 56.7 end-to-end F1 with ELECTRA, 64.0 vs 65.5 with RoBERTa.
 CRF tagger: −0.1 to +1.2 extraction F1 across encoders and domains, never significant.
 
-## Error analysis
+
+### Error analysis
 
 [`scripts/error_analysis.py`](scripts/error_analysis.py) puts **every** test error in a category with fixed rules
 (negation near the aspect, contrast word, comparative, several opinions in the sentence, neutral involved, no
@@ -321,17 +318,7 @@ CPU PyTorch, data built at image creation, health check on `/_stcore/health`. Gi
 checks the health endpoint on every push. Trained `model.pt` files present in `results/runs/` are copied into the
 image (they are not in git; train them with `make experiments` or copy them in).
 
-## Engineering practices
-
-* **Reproducibility**: pinned `requirements.txt`; fixed seeds; each run saves its config next to its metrics and
-  predictions; dev/test separation; tables, figures and both PDFs regenerated from `results/` by scripts.
-* **Quality gates**: `ruff`, 28 unit tests (preprocessing, metrics against scikit-learn, CRF against brute force,
-  forward passes, augmentation rules, LLM answer parsing, config parsing), Docker build, all in CI; `pre-commit` locally.
-* **Code**: type hints and docstrings, comments that explain *why*, small modules with one job, configuration
-  instead of code edits, one CLI per script, failures in a long run logged and skipped rather than fatal.
-* **Honesty in results**: confidence intervals everywhere, paired tests, seed variance, negative results reported.
-
-## Project structure
+## Project Structure
 
 ```
 nlp-absa-semeval2014/
@@ -365,11 +352,12 @@ nlp-absa-semeval2014/
 ├── tests/test_model.py       unit tests
 ├── .github/workflows/        CI: lint, tests, Docker build + health check
 ├── app.py                    Streamlit demo
+├── train.py                  train one model from a config (python train.py --config configs/config.yaml)
 ├── report.pdf                the technical report
 └── Dockerfile · Makefile · pyproject.toml · requirements.txt · .pre-commit-config.yaml
 ```
 
-## What we did not do, and what could come next
+## Future Work
 
 | Idea | Why it would help | Effort |
 |---|---|---|
@@ -379,43 +367,6 @@ nlp-absa-semeval2014/
 | Calibrate the demo's confidence (temperature scaling) | Confidence bars that mean what they say | small |
 | SemEval-2015/2016, other languages | Generalisation; 2016 has 8 languages | medium |
 | The joint model in the demo with RoBERTa | Better demo predictions, at 500 MB and slower CPU inference | small |
-
-## Video
-
-The brief asks for a 10–15 minute video, sent to the teacher by email. Everything except the voice is generated:
-
-```bash
-make video        # or: python -m scripts.make_video_assets && python -m scripts.video_plan && python -m scripts.rough_cut
-```
-
-| Output | What it is |
-|---|---|
-| [`report/video_plan.yaml`](report/video_plan.yaml) | **The source**: 17 shots, who speaks, how long, what is on screen, and the French voice-over text |
-| [`report/VIDEO_SCRIPT.md`](report/VIDEO_SCRIPT.md) | The script to rehearse, generated from the plan, with likely questions and answers |
-| `video/index.html` | The editing page: every shot in order with its images, clips and text, plus the CapCut steps |
-| `video/shots/NN_*.mp4` | One silent MP4 per shot, already at its target length |
-| `video/rough_cut.mp4` | All shots joined (about 12.5 minutes): record the voice-over on top of it |
-| `video/slides`, `code`, `figures`, `report`, `demo` | The sources: slides at 1080p, annotated code cards, report figures and pages, and five demo clips recorded with Playwright |
-
-The demo clips are recorded by a script (`scripts/make_video_assets.py`) that drives the real app: it types at human
-speed and trims the loading time, so they can be re-recorded identically whenever the model changes. `video/` is
-generated and not committed.
-
-To finish the video: open `video/index.html`, import `video/shots/` into CapCut (or Canva) in order, record the
-voice-over shot by shot (Pollux and Saty alternate), adjust each shot to its voice, export in 1080p.
-
-## Questions to expect
-
-| Question | Short answer |
-|---|---|
-| Why macro-F1? | Classes are imbalanced; accuracy rewards always saying "positive". |
-| Why resample sentences in the bootstrap? | Aspects of one sentence are not independent. |
-| Why does the aspect-blind model do almost as well? | Most sentences carry one opinion. On mixed sentences the gap is 18.6 points. |
-| Why does RoBERTa not fix neutral errors? | Whether a mention is an evaluation depends on intent and annotation conventions, not on understanding the words. |
-| Why did the CRF not help? | The softmax tagger already produced valid sequences; boundary errors are about term extent. |
-| Why not just use the LLM? | It ties only on laptops, is 12× bigger, needs a GPU and cannot extract aspects. |
-| Did you tune on the test set? | No: tuning and early stopping use dev only; test is read once per run. |
-| What would you do next? | Opinion-term extraction, MAMS, calibration (see above). |
 
 ## References
 
@@ -436,6 +387,111 @@ voice-over shot by shot (Pollux and Saty alternate), adjust each shot to its voi
 15. Zhang et al. (2023). Sentiment Analysis in the Era of Large Language Models: A Reality Check. arXiv.
 16. Koehn (2004). Statistical Significance Tests for Machine Translation Evaluation. EMNLP.
 17. Zeiler & Fergus (2014). Visualizing and Understanding Convolutional Networks (occlusion). ECCV.
+
+## For the team: start here
+
+A 30-minute tour that covers everything you need to present and answer questions.
+
+1. **Read the report** ([`report.pdf`](report.pdf), 10 pages). It is the reference for every number.
+2. **Run the demo**: `pip install -r requirements.txt`, then `streamlit run app.py`. Try the examples, the
+   "Why this polarity?" panel and the "Analyse many reviews" tab.
+3. **Open three files** to understand the code: [`models/advanced.py`](models/advanced.py) (the three models),
+   [`src/training.py`](src/training.py) (one training loop for every task), [`src/evaluation.py`](src/evaluation.py)
+   (metrics and the bootstrap). Every non-obvious line has a comment that says *why*.
+4. **Read [Design choices](#design-choices)** below: one line per decision, with the alternative and the evidence.
+5. **Read [Questions to expect](#questions-to-expect)** and the video script.
+
+How the work is organised: every experiment is a YAML configuration plus command-line overrides, run by
+[`scripts/run_experiments.py`](scripts/run_experiments.py) (CPU: ELECTRA-small) or the Colab notebook (GPU:
+RoBERTa). Each run writes its config, metrics and test predictions to `results/runs/<encoder>/<run>/`, and every
+table and figure is regenerated from those files by scripts, never typed by hand.
+
+## The brief, point by point
+
+What the brief asks for, what we did, and where to find it (full map: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)).
+
+**ABSA goals (option 7)**
+
+| Brief | What we did | Where |
+|---|---|---|
+| Extract aspect terms | BIO tagger on a fine-tuned encoder, optional CRF; two baselines | `models/advanced.py`, `models/crf.py`, `models/baseline.py` |
+| Sentiment per aspect | (sentence, aspect) pair classifier; four baselines including a prompted LLM | `models/advanced.py`, `scripts/llm_baseline.py` |
+| Implicit aspects | Category model: (sentence, category) → none / negative / neutral / positive | `acsa` task in `src/training.py` |
+| Aggregate across reviews + dashboard | "Analyse many reviews" tab: counts and polarity per aspect, CSV export | `src/inference.py::aggregate`, `app.py` |
+| Multiple aspects per sentence | Pair input vs aspect-blind ablation, analysed on mixed-opinion sentences | report § 4.3 |
+| Negation and modifier scope | Negation error category; negation augmentation experiment | report § 4.3, § 5 |
+| Joint / multi-task models | `JointABSA`: one encoder, two heads, λ-weighted loss | `models/advanced.py` |
+| Metrics: extraction F1, aspect-sentiment F1, end to end | All three, with confidence intervals | `src/evaluation.py` |
+
+**Grading criteria (100 points) and the evidence for each**
+
+| Criterion | Points | Evidence |
+|---|---|---|
+| Implementation | 30 | Modular code, typed and documented; CRF written from scratch; one config-driven training loop; 28 unit tests; pinned dependencies; every number reproducible with one command |
+| Experimentation | 20 | 5 baselines + LLM; 2 encoders; 10 ablations; 3 seeds; dev-set tuning; bootstrap CIs and paired tests |
+| Error analysis | 15 | Every test error of both encoders categorised (616 polarity, 698 extraction); quantitative tables; qualitative examples; what scale fixes and what it does not |
+| Technical report | 15 | All required sections, 17 references, 10 pages |
+| Demo and presentation | 10 | Streamlit demo with explanations and dashboard; slides and script for the video |
+| Documentation | 5 | This README, docstrings, comments explaining *why*, `docs/` |
+| Docker and deployment | 5 | Dockerfile with a health check, built and started in CI on every push |
+
+**Prohibited practices.** No model implementation is copied: the taggers, classifiers, joint model and CRF are written
+here on top of `transformers` encoders, which the brief allows. No commercial API is used: the LLM baseline runs an
+open model locally. Every paper and the dataset are cited.
+
+## Engineering practices
+
+* **Reproducibility**: pinned `requirements.txt`; fixed seeds; each run saves its config next to its metrics and
+  predictions; dev/test separation; tables, figures and both PDFs regenerated from `results/` by scripts.
+* **Quality gates**: `ruff`, 28 unit tests (preprocessing, metrics against scikit-learn, CRF against brute force,
+  forward passes, augmentation rules, LLM answer parsing, config parsing), Docker build, all in CI; `pre-commit` locally.
+* **Code**: type hints and docstrings, comments that explain *why*, small modules with one job, configuration
+  instead of code edits, one CLI per script, failures in a long run logged and skipped rather than fatal.
+* **Honesty in results**: confidence intervals everywhere, paired tests, seed variance, negative results reported.
+
+## Video
+
+The brief asks for a 10–15 minute video, sent to the teacher by email. Everything except the voice is generated:
+
+```bash
+make video        # assets, animated scenes, one MP4 per shot, the rough cut, the script (MD + PDF), the editing page
+python -m scripts.rough_cut --only joint tuning    # re-render two shots after a change, keep the others
+```
+
+| Output | What it is |
+|---|---|
+| [`report/video_plan.yaml`](report/video_plan.yaml) | **The source**: 18 shots, who speaks, how long, what is on screen, and the French voice-over |
+| [`report/video_script.pdf`](report/video_script.pdf) | The printable script: one frame per shot, the text to say, room for notes |
+| [`report/VIDEO_SCRIPT.md`](report/VIDEO_SCRIPT.md) | The same script in Markdown, with likely questions and answers |
+| `video/shots/NN_*.mp4` | One silent MP4 per shot, at its target length |
+| `video/rough_cut.mp4` | All shots joined (about 13.5 minutes): record the voice-over on top |
+| `video/index.html` | The editing page: every shot playable, what it shows, and the text to say |
+
+**How the visuals are made.** [`scripts/scenes.py`](scripts/scenes.py) holds 17 animated scenes written as HTML
+(BIO tagging word by word, the joint model's data flow, a bootstrap filling its histogram, results bars, the tuning
+scatter, the ablation that splits into single- and mixed-opinion sentences, error bars moving from ELECTRA to
+RoBERTa…). Each scene's `render(t)` places every element as a function of time; the renderer steps t at 30 fps in
+headless Chromium and pipes the frames to ffmpeg, so motion is smooth and identical on every run. The demo clips are
+recorded by [`scripts/make_video_assets.py`](scripts/make_video_assets.py), which drives the real app with Playwright
+(typing at human speed, loading time trimmed). Screenshots of the repository, the CI and the results tables come from
+GitHub. `video/` is generated and not committed.
+
+**To finish the video:** print or open `report/video_script.pdf`, import `video/shots/` into CapCut (or Canva) in
+order, record the voice-over shot by shot (Pollux and Saty alternate), stretch or trim each shot to its voice, export
+in 1080p and send it.
+
+## Questions to expect
+
+| Question | Short answer |
+|---|---|
+| Why macro-F1? | Classes are imbalanced; accuracy rewards always saying "positive". |
+| Why resample sentences in the bootstrap? | Aspects of one sentence are not independent. |
+| Why does the aspect-blind model do almost as well? | Most sentences carry one opinion. On mixed sentences the gap is 18.6 points. |
+| Why does RoBERTa not fix neutral errors? | Whether a mention is an evaluation depends on intent and annotation conventions, not on understanding the words. |
+| Why did the CRF not help? | The softmax tagger already produced valid sequences; boundary errors are about term extent. |
+| Why not just use the LLM? | It ties only on laptops, is 12× bigger, needs a GPU and cannot extract aspects. |
+| Did you tune on the test set? | No: tuning and early stopping use dev only; test is read once per run. |
+| What would you do next? | Opinion-term extraction, MAMS, calibration (see above). |
 
 ## Résumé en français
 
