@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/Polluxgnr/nlp-absa-semeval2014/actions/workflows/tests.yml/badge.svg)](https://github.com/Polluxgnr/nlp-absa-semeval2014/actions/workflows/tests.yml)
 
-Pollux Gronier and Saty · NLP course (B. Dallard), CentraleSupélec AIDAMS · option 7 of the
+Pollux Gronier and Saty viard laroque · NLP course (B. Dallard), CentraleSupélec AIDAMS · option 7 of the
 [brief](docs/ASSIGNMENT.md).
 
 A review like *"the battery life is amazing but the screen is too dim"* is neither positive nor negative. What a
